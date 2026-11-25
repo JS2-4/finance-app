@@ -1,0 +1,70 @@
+@import "tailwindcss";
+
+/* Same foundation as the wardrobe app (outfit-picker): class-based dark mode,
+   Arial body, black/white at opacity for every grey, one hairline token. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --background: #ffffff;
+  --foreground: #171717;
+  --hairline: #8a8a8a;
+  --app-font: Arial, Helvetica, sans-serif;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-hairline: var(--hairline);
+}
+
+.dark {
+  --background: #0a0a0a;
+  --foreground: #ededed;
+  --hairline: #9a9a9a;
+  /* Native controls (date pickers, scrollbars) follow the theme too. */
+  color-scheme: dark;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--app-font);
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.animate-fade-in-up { animation: fadeInUp 0.4s ease-out both; }
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.animate-fade-in { animation: fadeIn 0.25s ease-out both; }
+
+/* Copied from the wardrobe app's closet tiles so cards read as the same surface. */
+.tile-spotlight {
+  background-image: radial-gradient(75% 60% at 50% 42%, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.03) 100%);
+}
+.dark .tile-spotlight {
+  background-image: radial-gradient(75% 60% at 50% 42%, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0) 70%);
+}
+
+/* Detail panel that grows down out of a clicked card (loans, listings):
+   revealed top-to-bottom so it reads as the card extending, not a popup. */
+@keyframes extendDown {
+  from {
+    clip-path: inset(0 0 100% 0);
+    opacity: 0.6;
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+    opacity: 1;
+  }
+}
+
+.animate-extend {
+  animation: extendDown 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}

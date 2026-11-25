@@ -1,0 +1,13 @@
+# dependencies & build output
+node_modules
+.next
+out
+next-env.d.ts
+tsconfig.tsbuildinfo
+
+# local env / deploy settings
+.env*
+.vercel
+
+# macOS
+.DS_Store
