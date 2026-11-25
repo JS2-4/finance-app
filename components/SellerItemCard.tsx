@@ -1,5 +1,5 @@
 import { formatDate, formatMoney } from "@/lib/finance"
-import { askingPrices, platformName, profitCents, type SellerItem } from "@/lib/seller"
+import { askingPrices, platformName, profitCents, safeUrl, type SellerItem } from "@/lib/seller"
 import { DotsIcon, ExternalIcon, TagIcon } from "./icons"
 
 type Props = {
@@ -37,7 +37,7 @@ export function SellerItemCard({ item, index, menuOpen, onMenuToggle, onEdit, on
   const profit = profitCents(item)
   const sold = item.status === "SOLD"
   const prices = askingPrices(item)
-  const links = (item.listings ?? []).filter((l) => l.url)
+  const links = (item.listings ?? []).filter((l) => safeUrl(l.url))
 
   return (
     <li
@@ -163,7 +163,7 @@ export function SellerItemCard({ item, index, menuOpen, onMenuToggle, onEdit, on
             <>
               <p className={colLabel}>LISTINGS</p>
               <ul className="mt-2 divide-y divide-black/5 dark:divide-white/5">
-                {item.listings!.map((l) => (
+                {item.listings!.map((l) => ({ ...l, url: safeUrl(l.url) })).map((l) => (
                   <li key={l.id} className="flex items-center gap-3 py-2">
                     <span className="min-w-0 flex-1 truncate text-xs tracking-widest">{l.url ? platformName(l.url) : "LISTING"}</span>
                     <span className="text-sm tabular-nums">

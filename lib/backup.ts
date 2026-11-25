@@ -1,5 +1,6 @@
 import { todayISO } from "./finance"
 import type { SavedState } from "./persist"
+import { safePhoto, safeUrl } from "./seller"
 
 // Backup file = everything the app saves, as one JSON file (photos included,
 // as data URLs). Import replaces all current data with the file's contents.
@@ -47,7 +48,15 @@ export async function readBackup(file: File): Promise<BackupFile> {
   for (const key of ["transactions", "subscriptions", "accounts", "sellerItems"] as const) {
     if (!Array.isArray(d[key])) throw new Error("THIS BACKUP LOOKS DAMAGED")
   }
-  return d as BackupFile
+  // Clean anything that could be used to run code or load outside content:
+  // listing links must be http(s), photos must be embedded images.
+  const backup = d as BackupFile
+  backup.sellerItems = backup.sellerItems.map((i) => ({
+    ...i,
+    photo: safePhoto(i.photo),
+    listings: i.listings?.map((l) => ({ ...l, url: safeUrl(l.url) })),
+  }))
+  return backup
 }
 
 /** "today", "yesterday", "5 days ago" */

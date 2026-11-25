@@ -109,3 +109,21 @@ export function normalizeUrl(raw: string): string | null {
     return null
   }
 }
+
+/** Only ordinary web links (http/https) are ever used as a link target, so a
+ *  "javascript:" or similar link can't run code even if it got into the data
+ *  (e.g. from an imported backup someone else made). */
+export function safeUrl(url: string | undefined): string | undefined {
+  if (!url) return undefined
+  try {
+    const u = new URL(url)
+    return u.protocol === "https:" || u.protocol === "http:" ? u.toString() : undefined
+  } catch {
+    return undefined
+  }
+}
+
+/** Photos are only ever images embedded by the app itself (data:image/…),
+ *  never outside addresses. */
+export const safePhoto = (photo: string | undefined) =>
+  typeof photo === "string" && photo.startsWith("data:image/") ? photo : undefined
