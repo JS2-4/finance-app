@@ -158,7 +158,7 @@ export function LoanSchedule({ parts, today, color }: Props) {
                       className="w-full bg-transparent py-1 pl-1 text-sm tabular-nums text-black outline-none dark:text-white"
                     />
                   </span>
-                  <button type="submit" disabled={!draftValid} className="bg-black px-3 py-1.5 text-[10px] tracking-widest text-white disabled:opacity-50 dark:bg-neutral-200 dark:text-black">
+                  <button type="submit" disabled={!draftValid} className="rounded-md bg-black px-3 py-1.5 text-[10px] tracking-widest text-white disabled:opacity-50 dark:bg-neutral-200 dark:text-black">
                     SAVE
                   </button>
                   {/* Second row: cancel, and reset when this payment was changed. */}

@@ -7,6 +7,7 @@ export const CATEGORIES: Category[] = [
   { id: "transport", label: "TRANSPORTATION", shade: "#2F6FDB" },
   { id: "entertainment", label: "ENTERTAINMENT", shade: "#2E9E5B" },
   { id: "shopping", label: "SHOPPING", shade: "#C9A227" },
+  { id: "other", label: "OTHER", shade: "#7C5CDB" },
 ]
 
 /** Money in. Not part of the spending bar; has its own row on OVERVIEW. */

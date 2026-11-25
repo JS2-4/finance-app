@@ -63,7 +63,7 @@ export function AddAccountModal({ onClose, onAdd }: Props) {
                 type="button"
                 onClick={() => setType(t)}
                 aria-pressed={type === t}
-                className={`border px-4 py-2 text-xs tracking-widest transition-colors duration-150 first:border-r-0 ${
+                className={`border px-4 py-2 text-xs tracking-widest transition-colors duration-150 first:rounded-l-lg first:border-r-0 last:rounded-r-lg ${
                   type === t
                     ? "border-black bg-black text-white dark:border-neutral-200 dark:bg-neutral-200 dark:text-black"
                     : "border-black/10 text-black/60 hover:text-black dark:border-white/10 dark:text-white/60 dark:hover:text-white"

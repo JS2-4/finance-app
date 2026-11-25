@@ -7,7 +7,7 @@ import { Checkbox } from "./Checkbox"
 import { Modal, primaryBtn, secondaryBtn } from "./Modal"
 
 const btn =
-  "flex-1 border border-black/10 py-2 text-[10px] tracking-widest text-black/70 transition-colors hover:border-black/30 hover:text-black dark:border-white/10 dark:text-white/70 dark:hover:border-white/30 dark:hover:text-white"
+  "flex-1 rounded-lg border border-black/10 py-2 text-[10px] tracking-widest text-black/70 transition-colors hover:border-black/30 hover:text-black dark:border-white/10 dark:text-white/70 dark:hover:border-white/30 dark:hover:text-white"
 
 // BACKUP section of the ☰ drawer: EXPORT downloads everything as one file;
 // IMPORT replaces everything with a file (after a summary + confirm tick).

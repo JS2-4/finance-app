@@ -14,8 +14,8 @@ type Props = {
 }
 
 export const primaryBtn =
-  "flex-1 bg-black py-2 text-xs tracking-widest text-white disabled:opacity-50 dark:bg-neutral-200 dark:text-black"
-export const secondaryBtn = "flex-1 border border-black/10 py-2 text-xs tracking-widest dark:border-white/10"
+  "flex-1 rounded-lg bg-black py-2 text-xs tracking-widest text-white disabled:opacity-50 dark:bg-neutral-200 dark:text-black"
+export const secondaryBtn = "flex-1 rounded-lg border border-black/10 py-2 text-xs tracking-widest dark:border-white/10"
 
 // Panel styling matches the wardrobe app's ADD ITEM / DELETE ITEM dialogs.
 // Click outside or Escape closes. Rendered into <body> via a portal so it's
@@ -36,7 +36,7 @@ export function Modal({ title, onClose, onSubmit, width = "w-[480px]", headerRig
         role="dialog"
         aria-modal="true"
         aria-labelledby={id}
-        className={`flex max-h-full max-w-full flex-col gap-5 overflow-y-auto bg-white p-5 sm:gap-6 sm:p-8 shadow-lg dark:bg-neutral-900 ${width}`}
+        className={`flex max-h-full max-w-full flex-col gap-5 overflow-y-auto rounded-2xl bg-white p-5 sm:gap-6 sm:p-8 shadow-lg dark:bg-neutral-900 ${width}`}
       >
         <div className="flex min-h-7 items-center justify-between gap-4">
           <h2 id={id} className="text-xs tracking-widest">{title}</h2>

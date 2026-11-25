@@ -263,7 +263,7 @@ export function AddTransactionModal({
       {!income && (
         <div className={label}>
           CATEGORY
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {CATEGORIES.map((c) => {
               const Icon = categoryIcons[c.id]
               const active = category === c.id

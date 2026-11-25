@@ -1,5 +1,5 @@
 /** Spending categories. */
-export type CategoryId = "food" | "transport" | "entertainment" | "shopping"
+export type CategoryId = "food" | "transport" | "entertainment" | "shopping" | "other"
 /** Spending categories + EARNED (money in). An entry is income iff its category is "earned". */
 export type EntryCategory = CategoryId | "earned"
 
