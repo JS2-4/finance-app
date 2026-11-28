@@ -35,8 +35,8 @@ const muted =
   "text-black/60 hover:text-black dark:text-white/60 dark:hover:text-white transition-colors duration-200"
 
 // Mirrors the wardrobe app header: 72px tall, ☰ on the left, text tabs
-// centred with a 1px underline that scales in, and an icon + label action on
-// the right. ☰ opens a drawer from the left edge with both sections (FINANCES,
+// centred with a 1px underline that scales in, and a round + action on the
+// right that slides its label out on hover. ☰ opens a drawer from the left edge with both sections (FINANCES,
 // SELLER HUB) and their tabs, BACKUP export/import, and DARK MODE.
 export function Header({ active, action }: Props) {
   const [menuOpen, setMenuOpen] = useState(false)
@@ -94,9 +94,23 @@ export function Header({ active, action }: Props) {
       </nav>
 
       <div className="flex items-center justify-end gap-8">
-        <button type="button" onClick={action.onClick} className={`flex items-center gap-2 text-xs tracking-widest ${muted}`}>
-          <PlusIcon className="h-4 w-4" />
-          {action.label}
+        {/* Black circle with a white +. On hover (or keyboard focus) the colours
+            invert and the label slides out to the left as one pill. */}
+        <button
+          type="button"
+          onClick={action.onClick}
+          aria-label={action.label}
+          className="group flex h-10 items-center rounded-full border border-black bg-black pl-0 text-white transition-[background-color,color,padding] duration-300 ease-out hover:bg-white hover:pl-4 hover:text-black focus-visible:bg-white focus-visible:pl-4 focus-visible:text-black focus-visible:outline-none dark:border-white dark:bg-white dark:text-black dark:hover:bg-neutral-950 dark:hover:text-white dark:focus-visible:bg-neutral-950 dark:focus-visible:text-white"
+        >
+          <span
+            aria-hidden="true"
+            className="max-w-0 overflow-hidden whitespace-nowrap text-xs tracking-widest opacity-0 transition-[max-width,opacity] duration-300 ease-out group-hover:max-w-[220px] group-hover:opacity-100 group-focus-visible:max-w-[220px] group-focus-visible:opacity-100"
+          >
+            {action.label}
+          </span>
+          <span className="flex h-[38px] w-[38px] shrink-0 items-center justify-center">
+            <PlusIcon className="h-4 w-4" />
+          </span>
         </button>
       </div>
 

@@ -1,6 +1,7 @@
 "use client"
 
 import { useRef, useState } from "react"
+import { looksLikeLoan, parseLoan } from "@/lib/loanScan"
 import { parseReceipt, readReceipt } from "@/lib/receipt"
 import { unrecordedSales, type SellerItem } from "@/lib/seller"
 import type { Account } from "@/lib/accounts"
@@ -92,22 +93,54 @@ export function AddTransactionModal({
   // SCAN RECEIPT: read a photo on the device and fill in what was found.
   const fileRef = useRef<HTMLInputElement>(null)
   const [scan, setScan] = useState<Scan | null>(null)
-  // A fresh ADD TRANSACTION first asks how: scan a receipt or type it in.
-  // Edits and the ADD LOAN / ADD SUBSCRIPTION shortcuts go straight to the form.
+  // A fresh ADD TRANSACTION / ADD LOAN first asks how: scan or type it in.
+  // Edits and ADD SUBSCRIPTION go straight to the form.
   const [step, setStep] = useState<"choose" | "form">(
-    ed || et || preset.kind || preset.recurring || preset.loan ? "form" : "choose",
+    ed || et || preset.kind || (preset.recurring && !preset.loan) ? "form" : "choose",
   )
+  // A scanned loan's payments that differ from the regular schedule. Saved
+  // with it only while the schedule fields still match what was scanned.
+  const [loanPlan, setLoanPlan] = useState<{
+    key: string; dateOverrides: Record<string, string>; amountOverrides: Record<string, number>
+  } | null>(null)
 
   async function scanReceipt(file: File) {
     const photo = URL.createObjectURL(file)
     setScan({ state: "reading", photo, progress: 0 })
     try {
       const text = await readReceipt(file, (progress) => setScan((s) => (s?.state === "reading" ? { ...s, progress } : s)))
-      const g = parseReceipt(text, today)
       const found: string[] = [], missed: string[] = []
       setKind("EXPENSE")
-      setRecurring(false)
       setFromSale(null)
+      setLoanPlan(null)
+      if (preset.loan || looksLikeLoan(text, today)) {
+        // Loan / pay-later screenshot.
+        const l = parseLoan(text, today)
+        setRecurring(true)
+        setIsLoan(true)
+        setRepeat(l.interval)
+        if (l.merchant) { setMerchant(l.merchant); found.push("NAME") } else missed.push("NAME")
+        if (l.amountCents) { setAmount((l.amountCents / 100).toFixed(2)); if (!l.payments) found.push("PAYMENT") } else missed.push("PAYMENT")
+        if (l.startDate) setDate(l.startDate)
+        if (l.endDate) setEndDate(l.endDate)
+        if (l.payments) found.push(`${l.payments} ${l.interval} PAYMENTS`)
+        else if (l.startDate && l.endDate) found.push("DATES")
+        else missed.push(l.startDate ? "FINAL PAYMENT" : "DATES")
+        if (l.category) { setCategory(l.category); found.push("CATEGORY") } else missed.push("CATEGORY")
+        const acct = matchAccount(accounts, l.paidWith)
+        if (acct) { setAccountId(acct); found.push("CARD") }
+        if (l.amountCents && l.startDate && l.endDate && (Object.keys(l.dateOverrides).length || Object.keys(l.amountOverrides).length))
+          setLoanPlan({
+            key: planKey(l.amountCents, l.startDate, l.endDate, l.interval),
+            dateOverrides: l.dateOverrides,
+            amountOverrides: l.amountOverrides,
+          })
+        setScan({ state: "done", photo, found, missed })
+        setStep("form")
+        return
+      }
+      const g = parseReceipt(text, today)
+      setRecurring(false)
       if (g.merchant) { setMerchant(g.merchant); found.push("NAME") } else missed.push("NAME")
       if (g.amountCents) { setAmount((g.amountCents / 100).toFixed(2)); found.push("AMOUNT") } else missed.push("AMOUNT")
       if (g.date) { setDate(g.date); found.push("DATE") } else missed.push("DATE")
@@ -195,7 +228,14 @@ export function AddTransactionModal({
       accountId: accountId === CASH ? undefined : accountId,
     }
     if (recurring)
-      onAddSubscription({ ...base, startDate: date, interval, addedAt: nowISO(), ...(loan ? { isLoan: true, endDate } : {}) })
+      onAddSubscription({
+        ...base, startDate: date, interval, addedAt: nowISO(),
+        ...(loan ? { isLoan: true, endDate } : {}),
+        // The scanned payments that land on another day or amount.
+        ...(loan && loanPlan && loanPlan.key === planKey(amountCents, date, endDate, interval)
+          ? { dateOverrides: loanPlan.dateOverrides, amountOverrides: loanPlan.amountOverrides }
+          : {}),
+      })
     else
       onAddTransaction({
         ...base,
@@ -313,8 +353,8 @@ export function AddTransactionModal({
           <div className="flex flex-col gap-3">
             <ChoiceButton
               icon={<CameraIcon className="h-5 w-5" />}
-              title="SCAN A RECEIPT"
-              sub="TAKE OR PICK A PHOTO"
+              title={preset.loan ? "SCAN A SCREENSHOT" : "SCAN A RECEIPT"}
+              sub={preset.loan ? "FROM YOUR LENDER OR PAY-LATER APP" : "PHOTO OF A RECEIPT, OR A LOAN SCREENSHOT"}
               disabled={scan?.state === "reading"}
               onClick={() => fileRef.current?.click()}
             />
@@ -477,6 +517,8 @@ export function AddTransactionModal({
   )
 }
 
+const planKey = (cents: number, start: string, end: string, interval: Interval) => `${cents}|${start}|${end}|${interval}`
+
 // Card words from the receipt (CHASE, AMEX, DEBIT…) → one of your accounts.
 const ALIASES: Record<string, string> = { amex: "american express", "master card": "mastercard" }
 function matchAccount(accounts: Account[], words: string[]): string | undefined {
@@ -531,7 +573,7 @@ function ScanStatus({ scan, onRetake, onDismiss }: { scan: Scan; onRetake: () =>
       <div className="min-w-0 flex-1">
         {scan.state === "reading" && (
           <>
-            <p className="text-xs tracking-widest">READING RECEIPT · {Math.round(scan.progress * 100)}%</p>
+            <p className="text-xs tracking-widest">READING PHOTO · {Math.round(scan.progress * 100)}%</p>
             <div className="mt-2 h-1 overflow-hidden rounded-full bg-black/10 dark:bg-white/10">
               <div className="h-full bg-black transition-[width] duration-300 dark:bg-white" style={{ width: `${Math.max(4, scan.progress * 100)}%` }} />
             </div>

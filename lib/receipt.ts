@@ -17,7 +17,7 @@ export type ReceiptGuess = {
 // space before the cents, so both are allowed.
 const MONEY = /(?:\$\s?)?(\d{1,3}(?:,\d{3})+|\d{1,5})\s?[.,]\s?(\d{2})(?!\d)/g
 
-function amountsIn(line: string): number[] {
+export function amountsIn(line: string): number[] {
   return [...line.matchAll(MONEY)].map((m) => Number(m[1].replace(/,/g, "")) * 100 + Number(m[2]))
 }
 
@@ -42,10 +42,10 @@ export function findAmount(lines: string[]): number | undefined {
   return all.length ? Math.max(...all) : undefined
 }
 
-const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"]
+export const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"]
 const pad = (n: number) => String(n).padStart(2, "0")
 
-function validDate(y: number, m: number, d: number): string | undefined {
+export function validDate(y: number, m: number, d: number): string | undefined {
   if (y < 100) y += 2000
   if (m < 1 || m > 12 || d < 1 || d > 31 || y < 2000 || y > 2100) return
   const iso = `${y}-${pad(m)}-${pad(d)}`
@@ -94,6 +94,8 @@ const MERCHANTS: [RegExp, string, CategoryId][] = [
   [/\bh\s?&\s?m\b/, "H&M", "shopping"], [/nordstrom/, "Nordstrom", "shopping"], [/macy/, "Macy's", "shopping"],
   [/\bross\b/, "Ross", "shopping"], [/tj\s?maxx/, "TJ Maxx", "shopping"], [/marshalls/, "Marshalls", "shopping"],
   [/home\s?depot/, "Home Depot", "shopping"], [/\bikea\b/, "IKEA", "shopping"], [/apple\s?store/, "Apple Store", "shopping"],
+  [/musinsa/, "Musinsa", "shopping"], [/ssense/, "SSENSE", "shopping"], [/grailed/, "Grailed", "shopping"],
+  [/stockx/, "StockX", "shopping"], [/\bgoat\b/, "GOAT", "shopping"], [/\bkith\b/, "Kith", "shopping"],
   [/\bcvs\b/, "CVS", "shopping"], [/walgreens/, "Walgreens", "shopping"],
 ]
 
@@ -137,16 +139,23 @@ export function findMerchant(lines: string[]): string | undefined {
 
 const CARD_WORDS = /\b(visa|mastercard|master\s?card|amex|american\s?express|discover|chase|capital\s?one|citi|wells\s?fargo|bank\s?of\s?america|apple\s?pay|debit|credit)\b/g
 
-export function parseReceipt(text: string, today: string): ReceiptGuess {
-  const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean)
+/** Card/payment words on the page, or ["cash"] if it was paid in cash. */
+export function findPaidWith(text: string): string[] {
   const lower = text.toLowerCase()
   const cards = [...new Set([...lower.matchAll(CARD_WORDS)].map((m) => m[1].replace(/\s+/g, " ")))]
+  return cards.length ? cards : /\bcash\b/.test(lower) ? ["cash"] : []
+}
+
+export const toLines = (text: string) => text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean)
+
+export function parseReceipt(text: string, today: string): ReceiptGuess {
+  const lines = toLines(text)
   return {
     merchant: findMerchant(lines),
     amountCents: findAmount(lines),
     date: findDate(text, today),
     category: findCategory(text),
-    paidWith: cards.length ? cards : /\bcash\b/.test(lower) ? ["cash"] : [],
+    paidWith: findPaidWith(text),
   }
 }
 
@@ -177,8 +186,13 @@ export async function prepareReceipt(file: File, maxSide = 1800): Promise<HTMLCa
   seen = 0
   while (hi > 0 && (seen += hist[hi]) < grey.length * 0.01) hi--
   const range = Math.max(1, hi - lo)
+  // Dark-mode screenshots (light text on black) read better flipped to dark on light.
+  let sum = 0
+  for (let i = 0; i < grey.length; i++) sum += grey[i]
+  const dark = sum / grey.length < 110
   for (let i = 0; i < grey.length; i++) {
-    const v = ((grey[i] - lo) * 255) / range
+    const s = ((grey[i] - lo) * 255) / range
+    const v = dark ? 255 - s : s
     px[i * 4] = px[i * 4 + 1] = px[i * 4 + 2] = v
   }
   ctx.putImageData(img, 0, 0)
