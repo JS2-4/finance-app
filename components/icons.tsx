@@ -161,3 +161,12 @@ export const OtherIcon = (p: IconProps) => (
     <rect x="13.5" y="13.5" width="6" height="6" rx="1.5" />
   </Svg>
 )
+export const CameraIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2l1.5-2h6l1.5 2h2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5v-9z" />
+    <circle cx="12" cy="13" r="3.5" />
+  </Svg>
+)
+export const PencilIcon = (p: IconProps) => (
+  <Svg {...p}><path d="M15.5 5.5l3 3M4 20l1-4L16 5a2.1 2.1 0 0 1 3 3L8 19l-4 1z" /></Svg>
+)

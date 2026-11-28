@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react"
 import { useFinance } from "@/lib/store"
-import { accountBalance, allEntries, balanceTotals, formatMoney, listMonths, todayISO } from "@/lib/finance"
+import { accountBalance, allEntries, balanceTotals, formatMoney, listMonths, nowISO, todayISO } from "@/lib/finance"
 import { Header } from "@/components/Header"
 import { AccountCard, accountName } from "@/components/AccountCard"
 import { AddAccountModal } from "@/components/AddAccountModal"
@@ -12,7 +12,7 @@ import { AdjustBalanceModal } from "@/components/AdjustBalanceModal"
 import { PlusIcon } from "@/components/icons"
 
 export default function AccountsPage() {
-  const { accounts, transactions, subscriptions, addAccount, updateAccount, removeAccount } = useFinance()
+  const { accounts, transactions, subscriptions, addAccount, updateAccount, removeAccount, addTransaction } = useFinance()
   const today = todayISO()
   const entries = useMemo(() => {
     const months = listMonths(transactions, subscriptions)
@@ -102,8 +102,18 @@ export default function AccountsPage() {
           name={accountName(adjusting)}
           currentCents={accountBalance(adjusting, entries, today)}
           onClose={() => setAdjustingId(null)}
-          onSave={(adj) => {
-            updateAccount(adjusting.id, { adjustments: [...(adjusting.adjustments ?? []), adj] })
+          onSave={(delta) => {
+            // Recorded as a transaction in OTHER. A positive amount is a charge,
+            // negative a credit: debit balance down / credit owed up = charge.
+            addTransaction({
+              id: crypto.randomUUID(),
+              merchant: "Balance adjustment",
+              amountCents: adjusting.type === "DEBIT" ? -delta : delta,
+              date: today,
+              category: "other",
+              accountId: adjusting.id,
+              addedAt: nowISO(),
+            })
             setAdjustingId(null)
           }}
         />

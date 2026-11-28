@@ -14,7 +14,9 @@ export type Category = {
 export type Transaction = {
   id: string
   merchant: string
-  /** Cents, so money math never touches floats. */
+  /** Cents, so money math never touches floats. Negative in a spending
+   *  category = a credit (money back, e.g. a refund or an upward balance
+   *  adjustment): it lowers that category's spending. */
   amountCents: number
   /** YYYY-MM-DD */
   date: string

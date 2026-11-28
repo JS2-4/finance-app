@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react"
 import { useFinance } from "@/lib/store"
-import { CATEGORIES, EARNED, categoryMeta, isIncome } from "@/lib/categories"
+import { CATEGORIES, EARNED, categoryMeta, isIncome, isMoneyIn } from "@/lib/categories"
 import { addMonths, allEntries, formatMoney, monthKey, todayISO } from "@/lib/finance"
 import type { Entry, EntryCategory } from "@/lib/types"
 import { Header } from "@/components/Header"
@@ -123,9 +123,12 @@ export default function TransactionsPage() {
                           {cat.label} · {e.accountId ? (accountNames[e.accountId] ?? "Removed account") : "Cash"}
                         </span>
                       </span>
-                      <span className="text-sm tabular-nums" style={isIncome(e) ? { color: cat.shade } : undefined}>
-                        {isIncome(e) ? "+" : "−"}
-                        {formatMoney(e.amountCents)}
+                      <span
+                        className="text-sm tabular-nums"
+                        style={isIncome(e) ? { color: cat.shade } : isMoneyIn(e) ? { color: EARNED.shade } : undefined}
+                      >
+                        {isMoneyIn(e) ? "+" : "−"}
+                        {formatMoney(Math.abs(e.amountCents))}
                       </span>
                       <RowMenu
                         label={`Options for ${e.merchant} on ${e.date}`}

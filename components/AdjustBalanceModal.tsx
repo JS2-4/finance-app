@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import type { Account } from "@/lib/accounts"
-import { formatDate, formatMoney, nowISO } from "@/lib/finance"
+import { formatDate, formatMoney } from "@/lib/finance"
 import { Modal, primaryBtn, secondaryBtn } from "./Modal"
 
 type Props = {
@@ -11,7 +11,8 @@ type Props = {
   /** What the app currently calculates. */
   currentCents: number
   onClose: () => void
-  onSave: (adjustment: { at: string; deltaCents: number }) => void
+  /** Change to the shown balance (positive = higher; for credit cards, owing more). */
+  onSave: (deltaCents: number) => void
 }
 
 // Type the balance your bank shows; the difference is saved as a correction
@@ -29,12 +30,12 @@ export function AdjustBalanceModal({ account, name, currentCents, onClose, onSav
     <Modal
       title="ADJUST BALANCE"
       onClose={onClose}
-      onSubmit={() => valid && delta !== 0 && onSave({ at: nowISO(), deltaCents: delta })}
+      onSubmit={() => valid && delta !== 0 && onSave(delta)}
       width="w-[440px]"
     >
       <p className="-mt-2 text-sm text-black/60 dark:text-white/60">
-        Enter what {name} shows right now{credit ? " as your balance owed" : ""}. The difference is recorded as a correction, not as
-        spending or income.
+        Enter what {name} shows right now{credit ? " as your balance owed" : ""}. The difference is added to your transactions
+        under Other as &ldquo;Balance adjustment&rdquo;, so you can see it, edit it, or delete it later.
       </p>
 
       <div className="flex items-end justify-between gap-6">
@@ -63,7 +64,10 @@ export function AdjustBalanceModal({ account, name, currentCents, onClose, onSav
           ? "ENTER AN AMOUNT"
           : delta === 0
             ? "ALREADY MATCHES"
-            : `CORRECTION OF ${delta > 0 ? "+" : "−"}${formatMoney(Math.abs(delta))}`}
+            : // Money lost (debit down / credit owed up) is a charge; money gained is a credit.
+              (credit ? delta > 0 : delta < 0)
+              ? `ADDS A ${formatMoney(Math.abs(delta))} CHARGE IN OTHER`
+              : `ADDS A ${formatMoney(Math.abs(delta))} CREDIT IN OTHER`}
         {last && ` · LAST ADJUSTED ${formatDate(last.at.slice(0, 10))}`}
       </p>
 

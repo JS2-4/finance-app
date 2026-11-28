@@ -1,6 +1,7 @@
 "use client"
 
-import { useState } from "react"
+import { useRef, useState } from "react"
+import { parseReceipt, readReceipt } from "@/lib/receipt"
 import { unrecordedSales, type SellerItem } from "@/lib/seller"
 import type { Account } from "@/lib/accounts"
 import { CATEGORIES, categoryMeta } from "@/lib/categories"
@@ -10,7 +11,7 @@ import type { CategoryId, Interval, Subscription, Transaction } from "@/lib/type
 import { accountName } from "./AccountCard"
 import { categoryIcons } from "./categoryIcons"
 import { Checkbox } from "./Checkbox"
-import { ChevronDownIcon, LoanIcon, PlusIcon, TagIcon } from "./icons"
+import { CameraIcon, ChevronDownIcon, ChevronRightIcon, PencilIcon, LoanIcon, PlusIcon, TagIcon } from "./icons"
 import { InstitutionLogo } from "./InstitutionLogo"
 import { Modal, primaryBtn, secondaryBtn } from "./Modal"
 import { Segmented } from "./Segmented"
@@ -57,7 +58,10 @@ export function AddTransactionModal({
     return src && src.category !== "earned" ? src.category : null
   })
   const [merchant, setMerchant] = useState(ed?.merchant ?? et?.merchant ?? "")
-  const [amount, setAmount] = useState(ed || et ? ((ed ?? et)!.amountCents / 100).toFixed(2) : "")
+  const [amount, setAmount] = useState(ed || et ? (Math.abs((ed ?? et)!.amountCents) / 100).toFixed(2) : "")
+  // Editing a credit (negative amount, e.g. an upward balance adjustment): the
+  // form shows a positive amount and saves it back as a credit.
+  const isCreditEdit = !!et && et.amountCents < 0 && et.category !== "earned"
   const [date, setDate] = useState(ed?.startDate ?? et?.date ?? today)
   const [accountId, setAccountId] = useState<string>(ed || et ? ((ed ?? et)!.accountId ?? CASH) : (accounts[0]?.id ?? CASH))
   const [recurring, setRecurring] = useState(ed ? true : (preset.recurring ?? preset.loan ?? false))
@@ -82,6 +86,39 @@ export function AddTransactionModal({
     setAmount((item.priceCents! / 100).toFixed(2))
     setDate(item.soldOn!)
     setSalesOpen(false)
+    setStep("form")
+  }
+
+  // SCAN RECEIPT: read a photo on the device and fill in what was found.
+  const fileRef = useRef<HTMLInputElement>(null)
+  const [scan, setScan] = useState<Scan | null>(null)
+  // A fresh ADD TRANSACTION first asks how: scan a receipt or type it in.
+  // Edits and the ADD LOAN / ADD SUBSCRIPTION shortcuts go straight to the form.
+  const [step, setStep] = useState<"choose" | "form">(
+    ed || et || preset.kind || preset.recurring || preset.loan ? "form" : "choose",
+  )
+
+  async function scanReceipt(file: File) {
+    const photo = URL.createObjectURL(file)
+    setScan({ state: "reading", photo, progress: 0 })
+    try {
+      const text = await readReceipt(file, (progress) => setScan((s) => (s?.state === "reading" ? { ...s, progress } : s)))
+      const g = parseReceipt(text, today)
+      const found: string[] = [], missed: string[] = []
+      setKind("EXPENSE")
+      setRecurring(false)
+      setFromSale(null)
+      if (g.merchant) { setMerchant(g.merchant); found.push("NAME") } else missed.push("NAME")
+      if (g.amountCents) { setAmount((g.amountCents / 100).toFixed(2)); found.push("AMOUNT") } else missed.push("AMOUNT")
+      if (g.date) { setDate(g.date); found.push("DATE") } else missed.push("DATE")
+      if (g.category) { setCategory(g.category); found.push("CATEGORY") } else missed.push("CATEGORY")
+      const acct = matchAccount(accounts, g.paidWith ?? [])
+      if (acct) { setAccountId(acct); found.push("CARD") }
+      setScan({ state: "done", photo, found, missed })
+      setStep("form")
+    } catch {
+      setScan({ state: "failed", photo })
+    }
   }
 
   const income = kind === "INCOME"
@@ -142,7 +179,7 @@ export function AddTransactionModal({
       // Keep id and addedAt (addedAt decides whether it moves account balances).
       return onUpdateTransaction(et.id, {
         merchant: merchant.trim(),
-        amountCents,
+        amountCents: isCreditEdit && !income ? -amountCents : amountCents,
         category: income ? "earned" : category!,
         accountId: accountId === CASH ? undefined : accountId,
         date,
@@ -257,6 +294,47 @@ export function AddTransactionModal({
           </button>
         </div>
       )}
+
+      <input
+        ref={fileRef}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={(e) => {
+          const f = e.target.files?.[0]
+          e.target.value = ""
+          if (f) scanReceipt(f)
+        }}
+      />
+
+      {step === "choose" && (
+        <>
+          {scan && <ScanStatus scan={scan} onRetake={() => fileRef.current?.click()} onDismiss={() => setScan(null)} />}
+          <div className="flex flex-col gap-3">
+            <ChoiceButton
+              icon={<CameraIcon className="h-5 w-5" />}
+              title="SCAN A RECEIPT"
+              sub="TAKE OR PICK A PHOTO"
+              disabled={scan?.state === "reading"}
+              onClick={() => fileRef.current?.click()}
+            />
+            <ChoiceButton
+              icon={<PencilIcon className="h-5 w-5" />}
+              title="ENTER MANUALLY"
+              sub="TYPE IN THE DETAILS YOURSELF"
+              disabled={scan?.state === "reading"}
+              onClick={() => { setScan(null); setStep("form") }}
+            />
+          </div>
+          <div className="flex gap-3">
+            <button type="button" onClick={onClose} className={secondaryBtn}>CANCEL</button>
+          </div>
+        </>
+      )}
+
+      {step === "form" && (
+      <>
+      {scan && <ScanStatus scan={scan} onRetake={() => fileRef.current?.click()} onDismiss={() => setScan(null)} />}
 
       {ed ? <EditingSummary sub={ed} today={today} /> : <Segmented options={["EXPENSE", "INCOME"] as const} value={kind} onChange={setKind} />}
 
@@ -381,13 +459,113 @@ export function AddTransactionModal({
         </div>
       )}
 
+      {isCreditEdit && !income && (
+        <p className="-mt-2 text-[10px] tracking-widest text-black/40 dark:text-white/40">
+          THIS IS A CREDIT · IT ADDS MONEY BACK AND LOWERS {categoryMeta(category ?? "other").label} SPENDING
+        </p>
+      )}
+
       {hint && <p className="-mt-2 text-[10px] tracking-widest text-black/40 dark:text-white/40">{hint}</p>}
 
       <div className="flex gap-3">
         <button type="submit" disabled={!valid} className={primaryBtn}>{ed || et ? "SAVE CHANGES" : "SAVE"}</button>
         <button type="button" onClick={onClose} className={secondaryBtn}>CANCEL</button>
       </div>
+      </>
+      )}
     </Modal>
+  )
+}
+
+// Card words from the receipt (CHASE, AMEX, DEBIT…) → one of your accounts.
+const ALIASES: Record<string, string> = { amex: "american express", "master card": "mastercard" }
+function matchAccount(accounts: Account[], words: string[]): string | undefined {
+  if (words.includes("cash")) return CASH
+  for (const w of words.map((w) => ALIASES[w] ?? w)) {
+    const hit = accounts.filter((a) => accountName(a).toLowerCase().includes(w))
+    if (hit.length === 1) return hit[0].id
+  }
+  // Only "DEBIT" or "CREDIT" printed: fine if you have just one of that type.
+  for (const type of ["debit", "credit"] as const) {
+    if (!words.includes(type)) continue
+    const hit = accounts.filter((a) => a.type.toLowerCase() === type)
+    if (hit.length === 1) return hit[0].id
+  }
+}
+
+function ChoiceButton({
+  icon, title, sub, disabled, onClick,
+}: { icon: React.ReactNode; title: string; sub: string; disabled?: boolean; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      className="group flex w-full items-center gap-4 rounded-xl border border-black/10 p-4 text-left transition-colors duration-150 hover:border-black/30 hover:bg-black/[0.02] disabled:pointer-events-none disabled:opacity-40 dark:border-white/10 dark:hover:border-white/30 dark:hover:bg-white/[0.03]"
+    >
+      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-black/10 text-black/70 dark:border-white/10 dark:text-white/70">
+        {icon}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-xs tracking-widest">{title}</span>
+        <span className="mt-1 block text-[10px] tracking-widest text-black/40 dark:text-white/40">{sub}</span>
+      </span>
+      <ChevronRightIcon className="h-4 w-4 shrink-0 text-black/30 transition-transform duration-150 group-hover:translate-x-0.5 dark:text-white/30" />
+    </button>
+  )
+}
+
+type Scan =
+  | { state: "reading"; photo: string; progress: number }
+  | { state: "done"; photo: string; found: string[]; missed: string[] }
+  | { state: "failed"; photo: string }
+
+function ScanStatus({ scan, onRetake, onDismiss }: { scan: Scan; onRetake: () => void; onDismiss: () => void }) {
+  const muted = "text-[10px] tracking-widest text-black/40 dark:text-white/40"
+  return (
+    <div className="animate-fade-in flex items-center gap-3 rounded-xl border border-black/10 bg-black/[0.02] p-3 dark:border-white/10 dark:bg-white/[0.03]">
+      <span className="h-14 w-11 shrink-0 overflow-hidden rounded-md border border-black/10 bg-white dark:border-white/10">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={scan.photo} alt="Receipt" className="h-full w-full object-cover" />
+      </span>
+      <div className="min-w-0 flex-1">
+        {scan.state === "reading" && (
+          <>
+            <p className="text-xs tracking-widest">READING RECEIPT · {Math.round(scan.progress * 100)}%</p>
+            <div className="mt-2 h-1 overflow-hidden rounded-full bg-black/10 dark:bg-white/10">
+              <div className="h-full bg-black transition-[width] duration-300 dark:bg-white" style={{ width: `${Math.max(4, scan.progress * 100)}%` }} />
+            </div>
+            <p className={`mt-1.5 ${muted}`}>STAYS ON THIS DEVICE · FIRST SCAN TAKES LONGER</p>
+          </>
+        )}
+        {scan.state === "done" && (
+          <>
+            <p className="text-xs tracking-widest">
+              {scan.found.length ? `FILLED ${scan.found.join(", ")}` : "COULDN'T READ THIS ONE"}
+            </p>
+            <p className={`mt-1 ${muted}`}>
+              {scan.missed.length ? `ADD ${scan.missed.join(", ")} YOURSELF · ` : ""}CHECK BEFORE SAVING
+            </p>
+          </>
+        )}
+        {scan.state === "failed" && (
+          <>
+            <p className="text-xs tracking-widest">COULDN&apos;T READ THE PHOTO</p>
+            <p className={`mt-1 ${muted}`}>CHECK YOUR CONNECTION FOR THE FIRST SCAN, OR TRY ANOTHER PHOTO</p>
+          </>
+        )}
+      </div>
+      {scan.state !== "reading" && (
+        <div className="flex shrink-0 flex-col items-end gap-1">
+          <button type="button" onClick={onRetake} className="rounded-md px-2 py-1 text-[10px] tracking-widest text-black/60 hover:bg-black/5 hover:text-black dark:text-white/60 dark:hover:bg-white/10 dark:hover:text-white">
+            RETAKE
+          </button>
+          <button type="button" onClick={onDismiss} aria-label="Dismiss scan" className="flex h-6 w-6 items-center justify-center rounded-full text-black/40 hover:bg-black/5 dark:text-white/40 dark:hover:bg-white/10">
+            <PlusIcon className="h-3 w-3 rotate-45" />
+          </button>
+        </div>
+      )}
+    </div>
   )
 }
 

@@ -1,5 +1,5 @@
 import { formatDate, formatMoney } from "@/lib/finance"
-import { categoryMeta, isIncome } from "@/lib/categories"
+import { EARNED, categoryMeta, isIncome, isMoneyIn } from "@/lib/categories"
 import type { Entry } from "@/lib/types"
 import { ChevronDownIcon, RepeatIcon } from "./icons"
 import { categoryIcons } from "./categoryIcons"
@@ -24,8 +24,8 @@ type Props = {
   onEntryClick?: (e: Entry) => void
 }
 
-/** "+$800.00" for income, "$12.00" for spending. */
-export const signedMoney = (e: Entry) => `${isIncome(e) ? "+" : ""}${formatMoney(e.amountCents)}`
+/** "+$800.00" for income or a credit, "$12.00" for spending. */
+export const signedMoney = (e: Entry) => `${isMoneyIn(e) ? "+" : ""}${formatMoney(Math.abs(e.amountCents))}`
 
 // Card treatment is the closet tile's: rounded-xl, hairline black/10 border,
 // 2% fill, and the same tile-spotlight gradient.
@@ -96,7 +96,7 @@ export function CategoryRow({
                     · {paidWith}
                   </span>
                 </span>
-                <span className="text-[13px] tabular-nums" style={isIncome(t) ? { color: cat.shade } : undefined}>
+                <span className="text-[13px] tabular-nums" style={isIncome(t) ? { color: cat.shade } : isMoneyIn(t) ? { color: EARNED.shade } : undefined}>
                   {signedMoney(t)}
                 </span>
                 <span className="w-20 text-right text-xs tabular-nums text-black/40 dark:text-white/40">

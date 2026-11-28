@@ -11,3 +11,6 @@ tsconfig.tsbuildinfo
 
 # macOS
 .DS_Store
+
+# receipt OCR engine, copied from node_modules at dev/build
+/public/ocr

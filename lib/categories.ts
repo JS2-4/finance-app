@@ -17,3 +17,6 @@ export const categoryMeta = (id: EntryCategory): Category =>
   id === "earned" ? EARNED : CATEGORIES.find((c) => c.id === id)!
 
 export const isIncome = (e: { category: EntryCategory }) => e.category === "earned"
+
+/** Money coming in: income, or a credit (negative amount) in a spending category. */
+export const isMoneyIn = (e: { category: EntryCategory; amountCents: number }) => isIncome(e) || e.amountCents < 0
