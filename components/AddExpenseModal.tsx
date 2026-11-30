@@ -17,8 +17,9 @@ import { InstitutionLogo } from "./InstitutionLogo"
 import { Modal, primaryBtn, secondaryBtn } from "./Modal"
 import { Segmented } from "./Segmented"
 import { Switch } from "./Switch"
+import { TrackingField, trackingFromInput } from "./TrackingParts"
 
-export type TransactionPreset = { kind?: Kind; recurring?: boolean; loan?: boolean }
+export type TransactionPreset = { kind?: Kind; recurring?: boolean; loan?: boolean; category?: CategoryId }
 type Kind = "EXPENSE" | "INCOME"
 
 type Props = {
@@ -56,7 +57,7 @@ export function AddTransactionModal({
   const [kind, setKind] = useState<Kind>(ed || et ? ((ed ?? et)!.category === "earned" ? "INCOME" : "EXPENSE") : (preset.kind ?? "EXPENSE"))
   const [category, setCategory] = useState<CategoryId | null>(() => {
     const src = ed ?? et
-    return src && src.category !== "earned" ? src.category : null
+    return src && src.category !== "earned" ? src.category : (preset.category ?? null)
   })
   const [merchant, setMerchant] = useState(ed?.merchant ?? et?.merchant ?? "")
   const [amount, setAmount] = useState(ed || et ? (Math.abs((ed ?? et)!.amountCents) / 100).toFixed(2) : "")
@@ -73,6 +74,8 @@ export function AddTransactionModal({
   // everywhere, past charges included. Ticking KEEP PAST CHARGES makes it start
   // from the next charge instead (e.g. a price increase).
   const [keepPast, setKeepPast] = useState(false)
+  // SHOPPING one-offs can carry a tracking number (shows under TRACKING › INCOMING).
+  const [trackingInput, setTrackingInput] = useState(et?.tracking?.number ?? "")
 
   // Seller Hub sales from the last 30 days that haven't been recorded yet.
   const sales = ed || et ? [] : unrecordedSales(sellerItems, today)
@@ -157,7 +160,10 @@ export function AddTransactionModal({
   const income = kind === "INCOME"
   const loan = recurring && !income && isLoan
   const amountCents = Math.round(parseFloat(amount.replace(/[$,\s]/g, "")) * 100)
+  const canTrack = !income && category === "shopping" && !recurring && !ed
+  const tracking = canTrack ? trackingFromInput(trackingInput, et?.tracking) : undefined
   const valid =
+    tracking !== null &&
     (income || !!category) &&
     !!merchant.trim() &&
     Number.isFinite(amountCents) &&
@@ -218,6 +224,7 @@ export function AddTransactionModal({
         date,
         // A linked Seller Hub sale stays linked only while it's still income.
         sellerItemId: income ? et.sellerItemId : undefined,
+        tracking: tracking ?? undefined,
       })
     }
     const base = {
@@ -241,6 +248,7 @@ export function AddTransactionModal({
         ...base,
         date,
         addedAt: nowISO(),
+        ...(tracking ? { tracking } : {}),
         // Only counts as recording the sale if it's still income.
         ...(fromSale && income ? { sellerItemId: fromSale.id } : {}),
       })
@@ -456,6 +464,10 @@ export function AddTransactionModal({
         </ul>
         {accounts.length === 0 && <span className="text-[10px] text-black/40 dark:text-white/40">ADD CARDS IN THE ACCOUNTS TAB</span>}
       </div>
+
+      {canTrack && (
+        <TrackingField value={trackingInput} onChange={setTrackingInput} hint="ADD IT TO FOLLOW THE PACKAGE UNDER TRACKING › INCOMING" />
+      )}
 
       <div className="flex flex-col gap-3">
         {!ed && !et && (

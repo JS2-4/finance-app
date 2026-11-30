@@ -6,6 +6,7 @@ import { normalizeUrl, platformName, resizeImage, type Listing, type SellerItem,
 import { Modal, primaryBtn, secondaryBtn } from "./Modal"
 import { Segmented } from "./Segmented"
 import { PlusIcon } from "./icons"
+import { TrackingField, trackingFromInput } from "./TrackingParts"
 
 type Props = {
   /** Editing an existing item; omit to add a new one. */
@@ -54,6 +55,8 @@ export function SellerItemModal({ item, onClose, onSave }: Props) {
   })
   const updateRow = (id: string, changes: Partial<Row>) => setRows((rs) => rs.map((r) => (r.id === id ? { ...r, ...changes } : r)))
   const [soldOn, setSoldOn] = useState(item?.soldOn ?? todayISO())
+  // SOLD: the package on its way to the buyer (TRACKING › OUTGOING).
+  const [trackingInput, setTrackingInput] = useState(item?.tracking?.number ?? "")
   const fileRef = useRef<HTMLInputElement>(null)
 
   const retailCents = toCents(retail)
@@ -81,7 +84,9 @@ export function SellerItemModal({ item, onClose, onSave }: Props) {
     undefined,
   )
 
+  const tracking = sold ? trackingFromInput(trackingInput, item?.tracking) : undefined
   const valid =
+    tracking !== null &&
     !!name.trim() &&
     Number.isFinite(retailCents) && retailCents >= 0 &&
     (sold ? priceCents !== undefined && Number.isFinite(priceCents) && priceCents >= 0 && !!soldOn : listingsValid)
@@ -113,6 +118,7 @@ export function SellerItemModal({ item, onClose, onSave }: Props) {
       soldOn: sold ? soldOn : undefined,
       linkedTransactionId: item?.linkedTransactionId,
       hiddenFromAnalytics: item?.hiddenFromAnalytics,
+      tracking: tracking ?? undefined,
     })
   }
 
@@ -243,6 +249,10 @@ export function SellerItemModal({ item, onClose, onSave }: Props) {
           SOLD ON
           <input type="date" value={soldOn} onChange={(e) => setSoldOn(e.target.value)} className={`${field} w-44`} />
         </label>
+      )}
+
+      {sold && (
+        <TrackingField value={trackingInput} onChange={setTrackingInput} hint="ADD IT ONCE SHIPPED TO FOLLOW IT UNDER TRACKING › OUTGOING" />
       )}
 
       <p className="-mt-2 text-[10px] tracking-widest text-black/40 dark:text-white/40">

@@ -1,6 +1,7 @@
 import { todayISO } from "./finance"
 import type { SavedState } from "./persist"
 import { safePhoto, safeUrl } from "./seller"
+import { safeTracking } from "./tracking"
 
 // Backup file = everything the app saves, as one JSON file (photos included,
 // as data URLs). Import replaces all current data with the file's contents.
@@ -55,7 +56,9 @@ export async function readBackup(file: File): Promise<BackupFile> {
     ...i,
     photo: safePhoto(i.photo),
     listings: i.listings?.map((l) => ({ ...l, url: safeUrl(l.url) })),
+    tracking: safeTracking(i.tracking),
   }))
+  backup.transactions = backup.transactions.map((t) => ({ ...t, tracking: safeTracking(t.tracking) }))
   return backup
 }
 

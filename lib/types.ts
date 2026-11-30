@@ -1,3 +1,4 @@
+import type { Tracking } from "./tracking"
 /** Spending categories. */
 export type CategoryId = "food" | "transport" | "entertainment" | "shopping" | "other"
 /** Spending categories + EARNED (money in). An entry is income iff its category is "earned". */
@@ -27,6 +28,8 @@ export type Transaction = {
    *  account was added move that account's balance — older ones are assumed
    *  to already be reflected in the balance you typed in. */
   addedAt?: string
+  /** SHOPPING: the package on its way to you (shows under TRACKING › INCOMING). */
+  tracking?: Tracking
   /** The SELLER HUB sale this income was recorded from. */
   sellerItemId?: string
 }

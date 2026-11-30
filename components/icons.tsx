@@ -170,3 +170,14 @@ export const CameraIcon = (p: IconProps) => (
 export const PencilIcon = (p: IconProps) => (
   <Svg {...p}><path d="M15.5 5.5l3 3M4 20l1-4L16 5a2.1 2.1 0 0 1 3 3L8 19l-4 1z" /></Svg>
 )
+/** Box truck — the tracking section. */
+export const TruckIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M3 6h11v10H3zM14 9h4l3 3.5V16h-7" />
+    <circle cx="7" cy="17.5" r="1.5" />
+    <circle cx="17" cy="17.5" r="1.5" />
+  </Svg>
+)
+export const RefreshIcon = (p: IconProps) => (
+  <Svg {...p}><path d="M20 11a8 8 0 0 0-14.7-4.3M4 5v4h4M4 13a8 8 0 0 0 14.7 4.3M20 19v-4h-4" /></Svg>
+)

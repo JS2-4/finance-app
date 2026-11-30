@@ -6,6 +6,7 @@ import type { SellerItem } from "./seller"
 import { SUBSCRIPTIONS, TRANSACTIONS } from "./data"
 import { loadState, saveState, type SavedState } from "./persist"
 import { predecessors } from "./finance"
+import { useTrackingRefresh, type TrackingIssue } from "./useTrackingRefresh"
 import type { Entry, EntryCategory, Subscription, Transaction } from "./types"
 import { AddTransactionModal, type TransactionPreset } from "@/components/AddExpenseModal"
 
@@ -44,6 +45,11 @@ type Store = {
   openAddTransaction: (preset?: TransactionPreset) => void
   /** Open the same form in EDIT mode for a subscription / loan / recurring income. */
   openEditSubscription: (sub: Subscription) => void
+  /** Package tracking: why live status isn't available (null = fine). */
+  trackingIssue: TrackingIssue
+  checkingTracking: boolean
+  /** Check every package still on its way, now. */
+  refreshTracking: () => void
   /** Last thing saved through that form, so OVERVIEW can jump to it. */
   lastSaved: { date: string; category: EntryCategory; n: number } | null
 }
@@ -125,7 +131,10 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
       .catch(() => setSaveError("COULDN'T SAVE · YOUR BROWSER STORAGE MAY BE FULL"))
   }, [mounted, transactions, subscriptions, accounts, sellerItems])
 
+  const tracking = useTrackingRefresh(mounted, transactions, sellerItems, setTransactions, setSellerItems)
+
   const store: Store = {
+    ...tracking,
     snapshot: () => ({ version: 1, transactions, subscriptions, accounts, sellerItems }),
     restore: (state) => {
       apply(state)

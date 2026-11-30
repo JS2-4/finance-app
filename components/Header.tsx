@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { useEffect, useState } from "react"
 import { useDarkMode } from "@/lib/useDarkMode"
-import { MenuIcon, PlusIcon, TagIcon, WalletIcon } from "./icons"
+import { MenuIcon, PlusIcon, TagIcon, TruckIcon, WalletIcon } from "./icons"
 import { Switch } from "./Switch"
 import { BackupControls } from "./BackupControls"
 
@@ -20,15 +20,24 @@ const SELLER_TABS = [
   { key: "LISTINGS", href: "/seller-hub" },
   { key: "ANALYTICS", href: "/seller-hub/analytics" },
 ] as const
+const TRACKING_TABS = [
+  { key: "INCOMING", href: "/tracking" },
+  { key: "OUTGOING", href: "/tracking/outgoing" },
+] as const
 const SECTIONS = [
   { key: "FINANCES", href: "/", Icon: WalletIcon, tabs: FINANCE_TABS },
   { key: "SELLER HUB", href: "/seller-hub", Icon: TagIcon, tabs: SELLER_TABS },
+  { key: "TRACKING", href: "/tracking", Icon: TruckIcon, tabs: TRACKING_TABS },
 ] as const
-export type Tab = (typeof FINANCE_TABS)[number]["key"] | (typeof SELLER_TABS)[number]["key"]
+export type Tab =
+  | (typeof FINANCE_TABS)[number]["key"]
+  | (typeof SELLER_TABS)[number]["key"]
+  | (typeof TRACKING_TABS)[number]["key"]
 
 type Props = {
   active: Tab
-  action: { label: string; onClick?: () => void }
+  /** The round + on the right; omit for none. */
+  action?: { label: string; onClick?: () => void }
 }
 
 const muted =
@@ -96,7 +105,7 @@ export function Header({ active, action }: Props) {
       <div className="flex items-center justify-end gap-8">
         {/* Black circle with a white +. On hover (or keyboard focus) the colours
             invert and the label slides out to the left as one pill. */}
-        <button
+        {action && <button
           type="button"
           onClick={action.onClick}
           aria-label={action.label}
@@ -111,7 +120,7 @@ export function Header({ active, action }: Props) {
           <span className="flex h-[38px] w-[38px] shrink-0 items-center justify-center">
             <PlusIcon className="h-4 w-4" />
           </span>
-        </button>
+        </button>}
       </div>
 
       {/* Drawer that slides in from the left edge. Always mounted so the

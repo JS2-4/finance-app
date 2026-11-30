@@ -1,3 +1,4 @@
+import { TrackingLink, TrackingStatus } from "./TrackingParts"
 import { formatDate, formatMoney } from "@/lib/finance"
 import { askingPrices, platformName, profitCents, safeUrl, type SellerItem } from "@/lib/seller"
 import { DotsIcon, ExternalIcon, TagIcon } from "./icons"
@@ -148,9 +149,35 @@ export function SellerItemCard({ item, index, menuOpen, onMenuToggle, onEdit, on
           className="animate-extend absolute -inset-x-px top-full z-50 cursor-default rounded-b-xl border border-t-0 border-black/10 bg-neutral-100 px-4 pb-4 pt-3 shadow-[0_28px_40px_-16px_rgba(0,0,0,0.45)] dark:border-white/10 dark:bg-neutral-900"
         >
           {sold ? (
-            <div className="flex items-center justify-between gap-4">
-              <p className={colLabel}>SOLD ON</p>
-              <p className="text-sm tabular-nums">{item.soldOn ? formatDate(item.soldOn) : "–"}</p>
+            <div className="flex flex-col gap-3">
+              <div className="flex items-center justify-between gap-4">
+                <p className={colLabel}>SOLD ON</p>
+                <p className="text-sm tabular-nums">{item.soldOn ? formatDate(item.soldOn) : "–"}</p>
+              </div>
+              {item.tracking ? (
+                <div className="flex flex-col gap-2 border-t border-black/5 pt-3 dark:border-white/5">
+                  <div className="flex items-center justify-between gap-4">
+                    <TrackingStatus tracking={item.tracking} />
+                    <span className="shrink-0 text-[10px] tracking-widest text-black/40 dark:text-white/40">
+                      {item.tracking.deliveredOn ? formatDate(item.tracking.deliveredOn) : item.tracking.eta ? `ARRIVES ${formatDate(item.tracking.eta)}` : ""}
+                    </span>
+                  </div>
+                  {item.tracking.detail && (
+                    <p className="text-[10px] tracking-widest text-black/40 dark:text-white/40">
+                      {item.tracking.detail.toUpperCase()}
+                      {item.tracking.location ? ` · ${item.tracking.location.toUpperCase()}` : ""}
+                    </p>
+                  )}
+                  <TrackingLink tracking={item.tracking} />
+                </div>
+              ) : (
+                <div className="flex items-center justify-between gap-4 border-t border-black/5 pt-3 dark:border-white/5">
+                  <p className={colLabel}>NOT SHIPPED YET</p>
+                  <button type="button" onClick={onEdit} className="text-[10px] tracking-widest text-black/60 underline-offset-4 hover:text-black hover:underline dark:text-white/60 dark:hover:text-white">
+                    ADD TRACKING
+                  </button>
+                </div>
+              )}
             </div>
           ) : (item.listings ?? []).length === 0 ? (
             <div className="flex items-center justify-between gap-4">

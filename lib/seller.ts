@@ -1,3 +1,4 @@
+import type { Tracking } from "./tracking"
 export type SellerStatus = "LISTED" | "SOLD"
 
 /** One place an unsold item is listed: a price, a link, or both. */
@@ -30,6 +31,8 @@ export type SellerItem = {
   linkedTransactionId?: string
   /** Eye toggled off on ANALYTICS: left out of every total and the chart. */
   hiddenFromAnalytics?: boolean
+  /** SOLD: the package on its way to the buyer (shows under TRACKING › OUTGOING). */
+  tracking?: Tracking
 }
 
 /** Sold in the last 30 days and not yet recorded as income. */

@@ -44,6 +44,14 @@ body {
 }
 .animate-fade-in { animation: fadeIn 0.25s ease-out both; }
 
+/* Tracking status dot while a package is on its way. */
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.25; }
+}
+.animate-blink { animation: blink 1.2s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .animate-blink { animation: none; } }
+
 /* Copied from the wardrobe app's closet tiles so cards read as the same surface. */
 .tile-spotlight {
   background-image: radial-gradient(75% 60% at 50% 42%, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.03) 100%);
