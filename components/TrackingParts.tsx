@@ -1,6 +1,8 @@
 "use client"
 
+import { useState } from "react"
 import { useFinance } from "@/lib/store"
+import { ChevronDownIcon } from "./icons"
 import { cleanTrackingNumber, detectCarrier, STATUS_LABEL, type Tracking } from "@/lib/tracking"
 
 const field =
@@ -72,6 +74,34 @@ export function TrackingStatus({ tracking, className = "" }: { tracking: Trackin
         </span>
       )}
     </span>
+  )
+}
+
+/** LATEST UPDATE ⌄ — the carrier's latest scan text, tucked away until tapped. */
+export function TrackingDetails({ tracking }: { tracking: Tracking }) {
+  const [open, setOpen] = useState(false)
+  if (!tracking.detail) return null
+  return (
+    <div>
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={(e) => {
+          e.stopPropagation()
+          setOpen((o) => !o)
+        }}
+        className="flex items-center gap-1.5 text-[10px] tracking-widest text-black/40 transition-colors hover:text-black dark:text-white/40 dark:hover:text-white"
+      >
+        LATEST UPDATE
+        <ChevronDownIcon className={`h-3 w-3 transition-transform duration-200 ${open ? "rotate-180" : ""}`} />
+      </button>
+      {open && (
+        <p className="animate-fade-in mt-2 border-l border-black/10 pl-3 text-[10px] leading-relaxed tracking-widest text-black/50 dark:border-white/10 dark:text-white/50">
+          {tracking.detail.toUpperCase()}
+          {tracking.location ? ` · ${tracking.location.toUpperCase()}` : ""}
+        </p>
+      )}
+    </div>
   )
 }
 

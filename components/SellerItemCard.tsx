@@ -1,4 +1,4 @@
-import { TrackingLink, TrackingStatus } from "./TrackingParts"
+import { TrackingDetails, TrackingLink, TrackingStatus } from "./TrackingParts"
 import { formatDate, formatMoney } from "@/lib/finance"
 import { askingPrices, platformName, profitCents, safeUrl, type SellerItem } from "@/lib/seller"
 import { DotsIcon, ExternalIcon, TagIcon } from "./icons"
@@ -162,13 +162,8 @@ export function SellerItemCard({ item, index, menuOpen, onMenuToggle, onEdit, on
                       {item.tracking.deliveredOn ? formatDate(item.tracking.deliveredOn) : item.tracking.eta ? `ARRIVES ${formatDate(item.tracking.eta)}` : ""}
                     </span>
                   </div>
-                  {item.tracking.detail && (
-                    <p className="text-[10px] tracking-widest text-black/40 dark:text-white/40">
-                      {item.tracking.detail.toUpperCase()}
-                      {item.tracking.location ? ` · ${item.tracking.location.toUpperCase()}` : ""}
-                    </p>
-                  )}
                   <TrackingLink tracking={item.tracking} />
+                  <TrackingDetails tracking={item.tracking} />
                 </div>
               ) : (
                 <div className="flex items-center justify-between gap-4 border-t border-black/5 pt-3 dark:border-white/5">

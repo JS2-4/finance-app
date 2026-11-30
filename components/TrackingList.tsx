@@ -8,7 +8,7 @@ import { deliveredWithin, getPasscode, isActive, setPasscode, type Tracking, typ
 import { categoryMeta } from "@/lib/categories"
 import { categoryIcons } from "./categoryIcons"
 import { RefreshIcon, TagIcon } from "./icons"
-import { TrackingLink, TrackingStatus } from "./TrackingParts"
+import { TrackingDetails, TrackingLink, TrackingStatus } from "./TrackingParts"
 
 export type Package = {
   id: string
@@ -131,13 +131,8 @@ function PackageCard({ pkg }: { pkg: Package }) {
           {t.deliveredOn ? formatDate(t.deliveredOn) : t.eta ? `ARRIVES ${formatDate(t.eta)}` : ""}
         </span>
       </div>
-      {t.detail && (
-        <p className="-mt-1 text-[10px] tracking-widest text-black/40 dark:text-white/40">
-          {t.detail.toUpperCase()}
-          {t.location ? ` · ${t.location.toUpperCase()}` : ""}
-        </p>
-      )}
       <TrackingLink tracking={t} />
+      <TrackingDetails tracking={t} />
     </li>
   )
 }
