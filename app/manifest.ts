@@ -1,8 +1,8 @@
 import type { MetadataRoute } from "next"
 
 // Lets "Add to Home Screen" install it like an app: own name, icon, and no
-// browser bars. Icons are a black circle + white wallet, matching the
-// wardrobe app's black-circle logo.
+// browser bars. Icons are a white wallet on a dark full-bleed square; phones
+// round the corners themselves.
 export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "Finances",
