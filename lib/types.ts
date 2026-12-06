@@ -51,6 +51,9 @@ export type Subscription = {
   interval: Interval
   /** Loans show on the LOANS tab instead of SUBSCRIPTIONS. */
   isLoan?: boolean
+  /** SHOPPING: the package on its way to you, e.g. a pay-later purchase
+   *  (shows under TRACKING › INCOMING). */
+  tracking?: Tracking
   /** Last charge (inclusive). Required for loans; set when a subscription is ended. */
   endDate?: string
   /** When it was entered (ISO datetime). Charges dated before this day are

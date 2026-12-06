@@ -74,8 +74,9 @@ export function AddTransactionModal({
   // everywhere, past charges included. Ticking KEEP PAST CHARGES makes it start
   // from the next charge instead (e.g. a price increase).
   const [keepPast, setKeepPast] = useState(false)
-  // SHOPPING one-offs can carry a tracking number (shows under TRACKING › INCOMING).
-  const [trackingInput, setTrackingInput] = useState(et?.tracking?.number ?? "")
+  // Anything in SHOPPING (one-off, subscription or loan) can carry a tracking
+  // number; it shows under TRACKING › INCOMING.
+  const [trackingInput, setTrackingInput] = useState((et ?? ed)?.tracking?.number ?? "")
 
   // Seller Hub sales from the last 30 days that haven't been recorded yet.
   const sales = ed || et ? [] : unrecordedSales(sellerItems, today)
@@ -160,8 +161,8 @@ export function AddTransactionModal({
   const income = kind === "INCOME"
   const loan = recurring && !income && isLoan
   const amountCents = Math.round(parseFloat(amount.replace(/[$,\s]/g, "")) * 100)
-  const canTrack = !income && category === "shopping" && !recurring && !ed
-  const tracking = canTrack ? trackingFromInput(trackingInput, et?.tracking) : undefined
+  const canTrack = !income && category === "shopping"
+  const tracking = canTrack ? trackingFromInput(trackingInput, (et ?? ed)?.tracking) : undefined
   const valid =
     tracking !== null &&
     (income || !!category) &&
@@ -195,6 +196,7 @@ export function AddTransactionModal({
       startDate: date,
       isLoan: loan || undefined,
       endDate: loan ? endDate : ed.isLoan ? undefined : ed.endDate,
+      tracking: tracking ?? undefined,
     }
     if (!askAboutPast || !keepPast) {
       onUpdateSubscription(ed.id, changes)
@@ -238,6 +240,7 @@ export function AddTransactionModal({
       onAddSubscription({
         ...base, startDate: date, interval, addedAt: nowISO(),
         ...(loan ? { isLoan: true, endDate } : {}),
+        ...(tracking ? { tracking } : {}),
         // The scanned payments that land on another day or amount.
         ...(loan && loanPlan && loanPlan.key === planKey(amountCents, date, endDate, interval)
           ? { dateOverrides: loanPlan.dateOverrides, amountOverrides: loanPlan.amountOverrides }

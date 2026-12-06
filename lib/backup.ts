@@ -59,6 +59,7 @@ export async function readBackup(file: File): Promise<BackupFile> {
     tracking: safeTracking(i.tracking),
   }))
   backup.transactions = backup.transactions.map((t) => ({ ...t, tracking: safeTracking(t.tracking) }))
+  backup.subscriptions = backup.subscriptions.map((s) => ({ ...s, tracking: safeTracking(s.tracking) }))
   return backup
 }
 

@@ -131,7 +131,7 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
       .catch(() => setSaveError("COULDN'T SAVE · YOUR BROWSER STORAGE MAY BE FULL"))
   }, [mounted, transactions, subscriptions, accounts, sellerItems])
 
-  const tracking = useTrackingRefresh(mounted, transactions, sellerItems, setTransactions, setSellerItems)
+  const tracking = useTrackingRefresh(mounted, transactions, subscriptions, sellerItems, setTransactions, setSubscriptions, setSellerItems)
 
   const store: Store = {
     ...tracking,
