@@ -8,8 +8,20 @@ import { TrackingList, type Package } from "@/components/TrackingList"
 // INCOMING: shopping purchases (one-offs, subscriptions and loans) with a
 // tracking number, on their way to you.
 export default function IncomingPage() {
-  const { transactions, subscriptions, openAddTransaction, openEditTransaction, openEditSubscription } = useFinance()
+  const { transactions, subscriptions, packages: tracked, openAddTransaction, openEditTransaction, openEditSubscription, openPackage } = useFinance()
   const packages: Package[] = [
+    // Tracked on their own, no purchase recorded yet.
+    ...tracked
+      .filter((p) => p.direction === "incoming")
+      .map((p) => ({
+        id: p.id,
+        name: p.name ?? "PACKAGE",
+        sub: `ADDED ${formatDate(p.addedAt.slice(0, 10))} · NO PURCHASE RECORDED`,
+        tracking: p.tracking,
+        icon: "package" as const,
+        onEdit: () => openPackage("incoming", p),
+        action: { label: "RECORD PURCHASE", onClick: () => openAddTransaction({ category: "shopping", fromPackageId: p.id }) },
+      })),
     ...transactions
       .filter((t) => t.tracking)
       .map((t) => ({
@@ -32,14 +44,16 @@ export default function IncomingPage() {
   ]
   return (
     <main className="flex min-h-screen flex-col bg-white text-black dark:bg-neutral-950 dark:text-white">
-      <Header active="INCOMING" action={{ label: "ADD PURCHASE", onClick: () => openAddTransaction({ category: "shopping" }) }} />
+      <Header active="INCOMING" action={{ label: "ADD PACKAGE", onClick: () => openPackage("incoming") }} />
       <TrackingList
         title="INCOMING"
         packages={packages}
         empty={
           <>
             <span>NOTHING ON THE WAY TO YOU</span>
-            <span className="text-black/30 dark:text-white/30">ADD A SHOPPING PURCHASE WITH ITS TRACKING NUMBER</span>
+            <button type="button" onClick={() => openPackage("incoming")} className="text-black/50 underline underline-offset-4 hover:text-black dark:text-white/50 dark:hover:text-white">
+              ADD A TRACKING NUMBER
+            </button>
           </>
         }
       />

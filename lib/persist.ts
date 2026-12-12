@@ -1,5 +1,6 @@
 import type { Account } from "./accounts"
 import type { SellerItem } from "./seller"
+import type { TrackedPackage } from "./tracking"
 import type { Subscription, Transaction } from "./types"
 
 // Saves the whole app state in this browser's IndexedDB. IndexedDB rather
@@ -16,6 +17,8 @@ export type SavedState = {
   subscriptions: Subscription[]
   accounts: Account[]
   sellerItems: SellerItem[]
+  /** TRACKING packages with no transaction. Missing in older saves. */
+  packages?: TrackedPackage[]
 }
 
 const DB_NAME = "finance-app"

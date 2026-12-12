@@ -10,14 +10,16 @@ const field =
 
 /** Optional tracking number (or a pasted carrier link). Shows the carrier it
  *  recognised, or a warning if it can't be a tracking number. */
-export function TrackingField({ value, onChange, hint }: { value: string; onChange: (v: string) => void; hint: string }) {
+export function TrackingField({
+  value, onChange, hint, required,
+}: { value: string; onChange: (v: string) => void; hint: string; required?: boolean }) {
   const number = value.trim() ? cleanTrackingNumber(value) : null
   const bad = !!value.trim() && !number
   return (
     <label className="flex flex-col gap-2 text-xs tracking-widest text-black/60 dark:text-white/60">
       <span className="flex items-baseline justify-between gap-3">
         TRACKING NUMBER
-        <span className="text-[10px] text-black/30 dark:text-white/30">OPTIONAL</span>
+        {!required && <span className="text-[10px] text-black/30 dark:text-white/30">OPTIONAL</span>}
       </span>
       <input
         value={value}

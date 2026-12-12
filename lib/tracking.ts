@@ -20,6 +20,18 @@ export type Tracking = {
   checkedAt?: string
 }
 
+/** A package tracked on its own, with no purchase or sale attached (yet).
+ *  INCOMING = coming to you, OUTGOING = going to a buyer. */
+export type TrackedPackage = {
+  id: string
+  direction: "incoming" | "outgoing"
+  /** Optional label, e.g. "Charcoal hoodie". Used as the name if a purchase is recorded from it. */
+  name?: string
+  tracking: Tracking
+  /** ISO datetime it was added. */
+  addedAt: string
+}
+
 export type Carrier = { id: string; name: string; url: (n: string) => string }
 
 const enc = encodeURIComponent
@@ -106,6 +118,24 @@ export function safeTracking(t: unknown): Tracking | undefined {
     deliveredOn: date(o.deliveredOn),
     checkedAt: str(o.checkedAt, 40),
   }
+}
+
+/** Backups are untrusted: keeps only well-formed packages. */
+export function safePackages(list: unknown): TrackedPackage[] {
+  if (!Array.isArray(list)) return []
+  return list.flatMap((p) => {
+    if (!p || typeof p !== "object") return []
+    const o = p as Record<string, unknown>
+    const tracking = safeTracking(o.tracking)
+    if (!tracking || typeof o.id !== "string") return []
+    return [{
+      id: o.id.slice(0, 64),
+      direction: o.direction === "outgoing" ? "outgoing" : "incoming",
+      name: typeof o.name === "string" && o.name.trim() ? o.name.trim().slice(0, 80) : undefined,
+      tracking,
+      addedAt: typeof o.addedAt === "string" ? o.addedAt.slice(0, 40) : new Date().toISOString(),
+    } satisfies TrackedPackage]
+  })
 }
 
 // ---------- checking status ----------

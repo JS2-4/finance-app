@@ -7,6 +7,8 @@ import { SUBSCRIPTIONS, TRANSACTIONS } from "./data"
 import { loadState, saveState, type SavedState } from "./persist"
 import { predecessors } from "./finance"
 import { useTrackingRefresh, type TrackingIssue } from "./useTrackingRefresh"
+import type { TrackedPackage } from "./tracking"
+import { PackageModal } from "@/components/PackageModal"
 import type { Entry, EntryCategory, Subscription, Transaction } from "./types"
 import { AddTransactionModal, type TransactionPreset } from "@/components/AddExpenseModal"
 
@@ -50,6 +52,11 @@ type Store = {
   checkingTracking: boolean
   /** Check every package still on its way, now. */
   refreshTracking: () => void
+  /** TRACKING packages with no transaction attached. */
+  packages: TrackedPackage[]
+  removePackage: (id: string) => void
+  /** Open ADD PACKAGE (or EDIT PACKAGE with an existing one). */
+  openPackage: (direction: TrackedPackage["direction"], pkg?: TrackedPackage) => void
   /** Last thing saved through that form, so OVERVIEW can jump to it. */
   lastSaved: { date: string; category: EntryCategory; n: number } | null
 }
@@ -61,6 +68,8 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
   const [subscriptions, setSubscriptions] = useState(SUBSCRIPTIONS)
   const [accounts, setAccounts] = useState(ACCOUNTS)
   const [sellerItems, setSellerItems] = useState<SellerItem[]>([])
+  const [packages, setPackages] = useState<TrackedPackage[]>([])
+  const [packageForm, setPackageForm] = useState<{ direction: TrackedPackage["direction"]; pkg?: TrackedPackage } | null>(null)
   const [addPreset, setAddPreset] = useState<TransactionPreset | null>(null)
   const [editingSub, setEditingSub] = useState<Subscription | null>(null)
   const [editingTxn, setEditingTxn] = useState<Transaction | null>(null)
@@ -93,6 +102,7 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
     setSubscriptions(saved.subscriptions ?? [])
     setAccounts(saved.accounts ?? [])
     setSellerItems(saved.sellerItems ?? [])
+    setPackages(saved.packages ?? [])
   }
 
   useEffect(() => {
@@ -123,19 +133,22 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
       fromOtherTab.current = false
       return
     }
-    saveState({ version: 1, transactions, subscriptions, accounts, sellerItems })
+    saveState({ version: 1, transactions, subscriptions, accounts, sellerItems, packages })
       .then(() => {
         setSaveError(null)
         channel.current?.postMessage("saved")
       })
       .catch(() => setSaveError("COULDN'T SAVE · YOUR BROWSER STORAGE MAY BE FULL"))
-  }, [mounted, transactions, subscriptions, accounts, sellerItems])
+  }, [mounted, transactions, subscriptions, accounts, sellerItems, packages])
 
-  const tracking = useTrackingRefresh(mounted, transactions, subscriptions, sellerItems, setTransactions, setSubscriptions, setSellerItems)
+  const tracking = useTrackingRefresh(
+    mounted, transactions, subscriptions, sellerItems, packages,
+    setTransactions, setSubscriptions, setSellerItems, setPackages,
+  )
 
   const store: Store = {
     ...tracking,
-    snapshot: () => ({ version: 1, transactions, subscriptions, accounts, sellerItems }),
+    snapshot: () => ({ version: 1, transactions, subscriptions, accounts, sellerItems, packages }),
     restore: (state) => {
       apply(state)
       setToast("BACKUP RESTORED")
@@ -185,6 +198,9 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
     removeSellerItem: (id) => setSellerItems((prev) => prev.filter((i) => i.id !== id)),
     openAddTransaction: (preset = {}) => setAddPreset(preset),
     openEditSubscription: (sub) => setEditingSub(sub),
+    packages,
+    removePackage: (id) => setPackages((prev) => prev.filter((p) => p.id !== id)),
+    openPackage: (direction, pkg) => setPackageForm({ direction, pkg }),
     lastSaved,
   }
 
@@ -246,6 +262,9 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
           preset={addPreset}
           onClose={() => setAddPreset(null)}
           sellerItems={sellerItems}
+          packages={packages.filter((p) => p.direction === "incoming")}
+          // Recorded as a purchase: the package now lives on that transaction.
+          onUsePackage={(id) => setPackages((prev) => prev.filter((p) => p.id !== id))}
           onAddTransaction={(t) => {
             store.addTransaction(t)
             if (t.sellerItemId) store.updateSellerItem(t.sellerItemId, { linkedTransactionId: t.id })
@@ -254,6 +273,23 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
           onAddSubscription={(sub) => {
             store.addSubscription(sub)
             saved(sub.startDate, sub.category)
+          }}
+        />
+      )}
+      {packageForm && (
+        <PackageModal
+          pkg={packageForm.pkg}
+          direction={packageForm.direction}
+          onClose={() => setPackageForm(null)}
+          onSave={(p) => {
+            setPackages((prev) => (prev.some((x) => x.id === p.id) ? prev.map((x) => (x.id === p.id ? p : x)) : [p, ...prev]))
+            setPackageForm(null)
+            setToast(packageForm.pkg ? "CHANGES SAVED" : "PACKAGE ADDED")
+          }}
+          onRemove={(id) => {
+            setPackages((prev) => prev.filter((p) => p.id !== id))
+            setPackageForm(null)
+            setToast("PACKAGE REMOVED")
           }}
         />
       )}

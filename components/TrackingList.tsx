@@ -7,7 +7,7 @@ import { useFinance } from "@/lib/store"
 import { deliveredWithin, getPasscode, isActive, setPasscode, type Tracking, type TrackStatus } from "@/lib/tracking"
 import { categoryMeta } from "@/lib/categories"
 import { categoryIcons } from "./categoryIcons"
-import { RefreshIcon, TagIcon } from "./icons"
+import { RefreshIcon, TagIcon, TruckIcon } from "./icons"
 import { TrackingDetails, TrackingLink, TrackingStatus } from "./TrackingParts"
 
 export type Package = {
@@ -20,6 +20,10 @@ export type Package = {
   /** EDIT on the card. */
   onEdit?: () => void
   editHref?: string
+  /** Thumbnail when there's no photo: a shopping bag, a sale tag, or a box (package only). */
+  icon?: "shop" | "sale" | "package"
+  /** Extra button under the tracking link, e.g. RECORD PURCHASE. */
+  action?: { label: string; onClick: () => void }
 }
 
 // Most urgent first.
@@ -109,8 +113,10 @@ function PackageCard({ pkg }: { pkg: Package }) {
           {pkg.photo ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={pkg.photo} alt="" className="h-full w-full object-contain" />
-          ) : pkg.editHref ? (
+          ) : pkg.icon === "sale" ? (
             <TagIcon className="h-5 w-5 text-black/30 dark:text-white/30" />
+          ) : pkg.icon === "package" ? (
+            <TruckIcon className="h-5 w-5 text-black/30 dark:text-white/30" />
           ) : (
             <span style={{ color: categoryMeta("shopping").shade }}><ShopIcon className="h-5 w-5" /></span>
           )}
@@ -133,6 +139,15 @@ function PackageCard({ pkg }: { pkg: Package }) {
       </div>
       <TrackingLink tracking={t} />
       <TrackingDetails tracking={t} />
+      {pkg.action && (
+        <button
+          type="button"
+          onClick={pkg.action.onClick}
+          className="flex items-center justify-center gap-2 rounded-lg border border-dashed border-black/20 py-2 text-[10px] tracking-widest text-black/50 transition-colors hover:border-black/40 hover:text-black dark:border-white/20 dark:text-white/50 dark:hover:border-white/40 dark:hover:text-white"
+        >
+          {pkg.action.label}
+        </button>
+      )}
     </li>
   )
 }

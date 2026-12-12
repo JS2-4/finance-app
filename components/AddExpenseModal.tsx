@@ -12,14 +12,19 @@ import type { CategoryId, Interval, Subscription, Transaction } from "@/lib/type
 import { accountName } from "./AccountCard"
 import { categoryIcons } from "./categoryIcons"
 import { Checkbox } from "./Checkbox"
-import { CameraIcon, ChevronDownIcon, ChevronRightIcon, PencilIcon, LoanIcon, PlusIcon, TagIcon } from "./icons"
+import { CameraIcon, ChevronDownIcon, ChevronRightIcon, PencilIcon, LoanIcon, PlusIcon, TagIcon, TruckIcon } from "./icons"
+import { detectCarrier, STATUS_LABEL, type TrackedPackage } from "@/lib/tracking"
 import { InstitutionLogo } from "./InstitutionLogo"
 import { Modal, primaryBtn, secondaryBtn } from "./Modal"
 import { Segmented } from "./Segmented"
 import { Switch } from "./Switch"
 import { TrackingField, trackingFromInput } from "./TrackingParts"
 
-export type TransactionPreset = { kind?: Kind; recurring?: boolean; loan?: boolean; category?: CategoryId }
+export type TransactionPreset = {
+  kind?: Kind; recurring?: boolean; loan?: boolean; category?: CategoryId
+  /** Record a purchase for this TRACKING package (fills its name and number). */
+  fromPackageId?: string
+}
 type Kind = "EXPENSE" | "INCOME"
 
 type Props = {
@@ -37,6 +42,10 @@ type Props = {
   onUpdateTransaction?: (id: string, changes: Partial<Transaction>) => void
   /** SELLER HUB items; recent unrecorded sales can be picked to fill the form. */
   sellerItems?: SellerItem[]
+  /** INCOMING packages with no purchase yet; one can be picked to fill the form. */
+  packages?: TrackedPackage[]
+  /** Called on save when a picked package became this purchase's tracking. */
+  onUsePackage?: (id: string) => void
 }
 
 const label = "flex flex-col gap-2 text-xs tracking-widest text-black/60 dark:text-white/60"
@@ -51,15 +60,17 @@ const CASH = "cash"
 // With `editing`, the same form edits an existing recurring item.
 export function AddTransactionModal({
   accounts, onClose, onAddTransaction, onAddSubscription, preset = {}, editing: ed, onUpdateSubscription, sellerItems = [],
-  editingTransaction: et, onUpdateTransaction,
+  editingTransaction: et, onUpdateTransaction, packages = [], onUsePackage,
 }: Props) {
   const today = todayISO()
+  // Opened from a package's RECORD PURCHASE: start filled in from it.
+  const startPkg = ed || et ? undefined : packages.find((p) => p.id === preset.fromPackageId)
   const [kind, setKind] = useState<Kind>(ed || et ? ((ed ?? et)!.category === "earned" ? "INCOME" : "EXPENSE") : (preset.kind ?? "EXPENSE"))
   const [category, setCategory] = useState<CategoryId | null>(() => {
     const src = ed ?? et
     return src && src.category !== "earned" ? src.category : (preset.category ?? null)
   })
-  const [merchant, setMerchant] = useState(ed?.merchant ?? et?.merchant ?? "")
+  const [merchant, setMerchant] = useState(ed?.merchant ?? et?.merchant ?? startPkg?.name ?? "")
   const [amount, setAmount] = useState(ed || et ? (Math.abs((ed ?? et)!.amountCents) / 100).toFixed(2) : "")
   // Editing a credit (negative amount, e.g. an upward balance adjustment): the
   // form shows a positive amount and saves it back as a credit.
@@ -76,7 +87,21 @@ export function AddTransactionModal({
   const [keepPast, setKeepPast] = useState(false)
   // Anything in SHOPPING (one-off, subscription or loan) can carry a tracking
   // number; it shows under TRACKING › INCOMING.
-  const [trackingInput, setTrackingInput] = useState((et ?? ed)?.tracking?.number ?? "")
+  const [trackingInput, setTrackingInput] = useState((et ?? ed)?.tracking?.number ?? startPkg?.tracking.number ?? "")
+  // A TRACKING package this purchase is being recorded from.
+  const waiting = ed || et ? [] : packages
+  const [fromPackage, setFromPackage] = useState<TrackedPackage | null>(startPkg ?? null)
+  const [packagesOpen, setPackagesOpen] = useState(false)
+  function pickPackage(p: TrackedPackage) {
+    setFromPackage(p)
+    setKind("EXPENSE")
+    setCategory("shopping")
+    setFromSale(null)
+    if (p.name) setMerchant(p.name)
+    setTrackingInput(p.tracking.number)
+    setPackagesOpen(false)
+    setStep("form")
+  }
 
   // Seller Hub sales from the last 30 days that haven't been recorded yet.
   const sales = ed || et ? [] : unrecordedSales(sellerItems, today)
@@ -100,7 +125,7 @@ export function AddTransactionModal({
   // A fresh ADD TRANSACTION / ADD LOAN first asks how: scan or type it in.
   // Edits and ADD SUBSCRIPTION go straight to the form.
   const [step, setStep] = useState<"choose" | "form">(
-    ed || et || preset.kind || (preset.recurring && !preset.loan) ? "form" : "choose",
+    ed || et || preset.kind || startPkg || (preset.recurring && !preset.loan) ? "form" : "choose",
   )
   // A scanned loan's payments that differ from the regular schedule. Saved
   // with it only while the schedule fields still match what was scanned.
@@ -162,7 +187,9 @@ export function AddTransactionModal({
   const loan = recurring && !income && isLoan
   const amountCents = Math.round(parseFloat(amount.replace(/[$,\s]/g, "")) * 100)
   const canTrack = !income && category === "shopping"
-  const tracking = canTrack ? trackingFromInput(trackingInput, (et ?? ed)?.tracking) : undefined
+  const tracking = canTrack ? trackingFromInput(trackingInput, (et ?? ed)?.tracking ?? fromPackage?.tracking) : undefined
+  // The picked package is used up only if its number is what gets saved.
+  const usesPackage = !!fromPackage && !!tracking && tracking.number === fromPackage.tracking.number
   const valid =
     tracking !== null &&
     (income || !!category) &&
@@ -229,6 +256,7 @@ export function AddTransactionModal({
         tracking: tracking ?? undefined,
       })
     }
+    if (usesPackage) onUsePackage?.(fromPackage!.id)
     const base = {
       id: crypto.randomUUID(),
       merchant: merchant.trim(),
@@ -362,6 +390,18 @@ export function AddTransactionModal({
         <>
           {scan && <ScanStatus scan={scan} onRetake={() => fileRef.current?.click()} onDismiss={() => setScan(null)} />}
           <div className="flex flex-col gap-3">
+            {waiting.length > 0 && (
+              <>
+                <ChoiceButton
+                  icon={<TruckIcon className="h-5 w-5" />}
+                  title="FROM A TRACKED PACKAGE"
+                  sub={`${waiting.length} WAITING · FILLS ITS NAME AND TRACKING NUMBER`}
+                  disabled={scan?.state === "reading"}
+                  onClick={() => setPackagesOpen((o) => !o)}
+                />
+                {packagesOpen && <PackagePicker packages={waiting} onPick={pickPackage} />}
+              </>
+            )}
             <ChoiceButton
               icon={<CameraIcon className="h-5 w-5" />}
               title={preset.loan ? "SCAN A SCREENSHOT" : "SCAN A RECEIPT"}
@@ -468,6 +508,37 @@ export function AddTransactionModal({
         {accounts.length === 0 && <span className="text-[10px] text-black/40 dark:text-white/40">ADD CARDS IN THE ACCOUNTS TAB</span>}
       </div>
 
+      {canTrack && fromPackage && (
+        <div className="-mb-2 flex items-center justify-between gap-3 rounded-lg bg-black/[0.03] px-3 py-2 text-[10px] tracking-widest text-black/60 dark:bg-white/5 dark:text-white/60">
+          <span className="flex min-w-0 items-center gap-2">
+            <TruckIcon className="h-3 w-3 shrink-0" />
+            <span className="truncate">FROM TRACKING: {(fromPackage.name ?? fromPackage.tracking.number).toUpperCase()}</span>
+          </span>
+          <button
+            type="button"
+            onClick={() => setFromPackage(null)}
+            aria-label="Unlink package"
+            className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full hover:bg-black/5 dark:hover:bg-white/10"
+          >
+            <PlusIcon className="h-3 w-3 rotate-45" />
+          </button>
+        </div>
+      )}
+      {canTrack && !fromPackage && waiting.length > 0 && (
+        <div className="-mb-2 flex flex-col gap-2">
+          <button
+            type="button"
+            onClick={() => setPackagesOpen((o) => !o)}
+            aria-expanded={packagesOpen}
+            className="flex items-center gap-1.5 self-start text-[10px] tracking-widest text-black/50 hover:text-black dark:text-white/50 dark:hover:text-white"
+          >
+            <TruckIcon className="h-3 w-3" />
+            USE A TRACKED PACKAGE · {waiting.length}
+            <ChevronDownIcon className={`h-3 w-3 transition-transform duration-200 ${packagesOpen ? "rotate-180" : ""}`} />
+          </button>
+          {packagesOpen && <PackagePicker packages={waiting} onPick={pickPackage} />}
+        </div>
+      )}
       {canTrack && (
         <TrackingField value={trackingInput} onChange={setTrackingInput} hint="ADD IT TO FOLLOW THE PACKAGE UNDER TRACKING › INCOMING" />
       )}
@@ -548,6 +619,35 @@ function matchAccount(accounts: Account[], words: string[]): string | undefined 
     const hit = accounts.filter((a) => a.type.toLowerCase() === type)
     if (hit.length === 1) return hit[0].id
   }
+}
+
+/** INCOMING packages with no purchase yet, to record one from. */
+function PackagePicker({ packages, onPick }: { packages: TrackedPackage[]; onPick: (p: TrackedPackage) => void }) {
+  return (
+    <ul className="animate-fade-in max-h-60 overflow-y-auto rounded-xl border border-black/10 dark:border-white/10">
+      {packages.map((p) => (
+        <li key={p.id}>
+          <button
+            type="button"
+            onClick={() => onPick(p)}
+            className="flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors hover:bg-black/[0.03] dark:hover:bg-white/5"
+          >
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-xs tracking-widest uppercase">{p.name ?? "PACKAGE"}</span>
+              <span className="mt-0.5 block truncate text-[10px] tracking-widest text-black/40 dark:text-white/40">
+                {detectCarrier(p.tracking.number).name.toUpperCase()} · {p.tracking.number}
+              </span>
+            </span>
+            {p.tracking.status && (
+              <span className="shrink-0 text-[10px] tracking-widest text-black/40 dark:text-white/40">
+                {STATUS_LABEL[p.tracking.status].toUpperCase()}
+              </span>
+            )}
+          </button>
+        </li>
+      ))}
+    </ul>
+  )
 }
 
 function ChoiceButton({
