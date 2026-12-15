@@ -16,6 +16,7 @@ import { accountName } from "@/components/AccountCard"
 import { categoryIcons, ExpectedIcon } from "@/components/categoryIcons"
 import { PlusIcon } from "@/components/icons"
 import { SpendingChange } from "@/components/SpendingChange"
+import { SampleData } from "@/components/SampleData"
 
 const EXPECTED = { id: "expected", label: "EXPECTED", color: "#8a8a8a" }
 
@@ -94,6 +95,8 @@ export default function Home() {
           <h1 className="text-xs tracking-widest text-black/60 dark:text-white/60">YOUR FINANCES</h1>
           <MonthPicker months={months} value={month} onChange={setMonth} />
         </div>
+
+        <SampleData />
 
         {/* Phones: SPENT | EARNED side by side, BALANCE on its own row. */}
         <div className="mt-6 grid grid-cols-2 gap-x-6 gap-y-6 sm:flex sm:flex-wrap sm:gap-x-14">

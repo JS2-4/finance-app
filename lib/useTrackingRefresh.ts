@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import type { SellerItem } from "./seller"
 import { checkTracking, isActive, needsCheck, RECHECK_MS, type TrackedPackage, type Tracking } from "./tracking"
 import type { Subscription, Transaction } from "./types"
+import { isSample } from "./sample"
 
 export type TrackingIssue = "not_configured" | "locked" | "limit" | null
 
@@ -44,7 +45,8 @@ export function useTrackingRefresh(
         ...latest.current.subscriptions.filter((s) => want(s.tracking)).map((s) => ({ list: "sub" as const, id: s.id, number: s.tracking!.number })),
         ...latest.current.packages.filter((p) => want(p.tracking)).map((p) => ({ list: "pkg" as const, id: p.id, number: p.tracking.number })),
         ...latest.current.sellerItems.filter((i) => want(i.tracking)).map((i) => ({ list: "seller" as const, id: i.id, number: i.tracking!.number })),
-      ]
+        // Sample data's tracking numbers are made up: never send them to the carrier service.
+      ].filter((job) => !isSample(job.id))
       if (!jobs.length) return
       running.current = true
       setChecking(true)

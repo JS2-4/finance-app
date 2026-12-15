@@ -5,7 +5,8 @@ import { ACCOUNTS, type Account } from "./accounts"
 import type { SellerItem } from "./seller"
 import { SUBSCRIPTIONS, TRANSACTIONS } from "./data"
 import { loadState, saveState, type SavedState } from "./persist"
-import { predecessors } from "./finance"
+import { nowISO, predecessors, todayISO } from "./finance"
+import { isEmptyState, isSample, makeSample } from "./sample"
 import { useTrackingRefresh, type TrackingIssue } from "./useTrackingRefresh"
 import type { TrackedPackage } from "./tracking"
 import { PackageModal } from "@/components/PackageModal"
@@ -59,6 +60,14 @@ type Store = {
   openPackage: (direction: TrackedPackage["direction"], pkg?: TrackedPackage) => void
   /** Last thing saved through that form, so OVERVIEW can jump to it. */
   lastSaved: { date: string; category: EntryCategory; n: number } | null
+  /** Nothing saved at all: OVERVIEW offers sample data. */
+  isEmpty: boolean
+  /** Some of what's shown is made-up sample data (lib/sample.ts). */
+  hasSample: boolean
+  /** Fill an empty app with made-up data to look around. */
+  loadSample: () => void
+  /** Remove the sample data, keeping anything you added yourself. */
+  clearSample: () => void
 }
 
 const FinanceContext = createContext<Store | null>(null)
@@ -202,6 +211,25 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
     removePackage: (id) => setPackages((prev) => prev.filter((p) => p.id !== id)),
     openPackage: (direction, pkg) => setPackageForm({ direction, pkg }),
     lastSaved,
+    isEmpty: isEmptyState({ transactions, subscriptions, accounts, sellerItems, packages }),
+    hasSample: [transactions, subscriptions, accounts, sellerItems, packages].some((list) => list.some((x) => isSample(x.id))),
+    loadSample: () => {
+      if (!isEmptyState({ transactions, subscriptions, accounts, sellerItems, packages })) return
+      apply({ version: 1, ...makeSample(todayISO(), nowISO()) })
+      setToast("SAMPLE DATA LOADED")
+    },
+    clearSample: () => {
+      const keep = <T extends { id: string }>(list: T[]) => list.filter((x) => !isSample(x.id))
+      setTransactions(keep)
+      setSubscriptions(keep)
+      setAccounts(keep)
+      setPackages(keep)
+      // Your own Seller Hub sales recorded on a sample transaction become unrecorded again.
+      setSellerItems((prev) =>
+        keep(prev).map((i) => (i.linkedTransactionId && isSample(i.linkedTransactionId) ? { ...i, linkedTransactionId: undefined } : i)),
+      )
+      setToast("SAMPLE DATA CLEARED")
+    },
   }
 
   if (!mounted) return null
