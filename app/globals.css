@@ -76,3 +76,205 @@ body {
 .animate-extend {
   animation: extendDown 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
+
+/* ───────── Motion and controls matched to the wardrobe app ───────── */
+
+/* Header actions (components/HeaderActionButton.tsx): a black square with
+   rounded corners and a white +. Hovered or focused, the two colours swap and
+   the name slides out from underneath to the left. The name is positioned
+   absolutely, so nothing else in the header moves. */
+.orb {
+  background-color: #000000;
+  color: #ffffff;
+  transition: background-color 180ms ease, color 180ms ease, box-shadow 180ms ease;
+}
+.dark .orb {
+  background-color: #ffffff;
+  color: #000000;
+}
+.orb-group:hover .orb,
+.orb-group:focus-within .orb {
+  background-color: #ffffff;
+  color: #000000;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.12);
+}
+.dark .orb-group:hover .orb,
+.dark .orb-group:focus-within .orb {
+  background-color: #000000;
+  color: #ffffff;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.22);
+}
+.orb-label {
+  background-color: #ffffff;
+  color: #000000;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.12);
+  opacity: 0;
+  transform: translateX(10px);
+  transition: opacity 180ms ease, transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.dark .orb-label {
+  background-color: #000000;
+  color: #ffffff;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.22);
+}
+.orb-group:hover .orb-label,
+.orb-group:focus-within .orb-label {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+/* The phone's bar (components/PhoneNav.tsx): a pill of glass, milky white or
+   charcoal, floating over the bottom of the page. */
+.nav-glass {
+  border-color: rgba(0, 0, 0, 0.09);
+  background-color: rgba(252, 252, 253, 0.76);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  backdrop-filter: blur(20px) saturate(160%);
+  box-shadow:
+    0 10px 28px -10px rgba(0, 0, 0, 0.16),
+    0 2px 6px -2px rgba(0, 0, 0, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  transition:
+    scale 260ms cubic-bezier(0.32, 0.72, 0, 1),
+    translate 260ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+/* 15% smaller while you scroll down (components/useSmallBar.ts), and lower,
+   so its bottom edge stays put. Slow to go, quick to come back. */
+.nav-glass[data-small] {
+  scale: 0.85;
+  translate: 0 4.5px;
+  transition-duration: 420ms;
+}
+.dark .nav-glass {
+  border-color: rgba(255, 255, 255, 0.1);
+  background-color: rgba(44, 44, 47, 0.8);
+  box-shadow:
+    0 10px 28px -10px rgba(0, 0, 0, 0.6),
+    0 2px 6px -2px rgba(0, 0, 0, 0.3),
+    inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+/* The smaller pill behind the section you're on. */
+.nav-pill {
+  background-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.07), rgba(0, 0, 0, 0.095));
+  box-shadow:
+    inset 0 0 0 1px rgba(0, 0, 0, 0.045),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.6),
+    inset 0 -1px 2px rgba(0, 0, 0, 0.035);
+}
+.dark .nav-pill {
+  background-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.62), rgba(0, 0, 0, 0.74));
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.045),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.06),
+    inset 0 -1px 2px rgba(0, 0, 0, 0.35);
+}
+.nav-slide {
+  transition: transform 380ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .nav-glass {
+    background-color: #fafafa;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .dark .nav-glass {
+    background-color: #262628;
+  }
+}
+
+/* On a phone, pages scroll clear of the bar, and toasts sit above it. */
+@media (max-width: 639px) {
+  body {
+    padding-bottom: calc(84px + max(10px, calc(env(safe-area-inset-bottom, 0px) - 14px)));
+  }
+  .above-phone-nav {
+    bottom: calc(76px + max(10px, calc(env(safe-area-inset-bottom, 0px) - 14px)));
+  }
+}
+
+/* Popups (components/Modal.tsx). The page dims, the card rises a little past
+   its size and settles, and its lines follow one after another; dismissed,
+   it sinks and fades. On a phone it's a sheet that rises from the bottom. */
+@keyframes popupRise {
+  from {
+    opacity: 0;
+    transform: translateY(22px) scale(0.95);
+  }
+  60% {
+    opacity: 1;
+  }
+}
+@keyframes popupSink {
+  to {
+    opacity: 0;
+    transform: translateY(10px) scale(0.975);
+  }
+}
+@keyframes popupItemIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+@keyframes sheetUp {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes sheetDown {
+  to {
+    transform: translateY(100%);
+  }
+}
+@keyframes fadeOut {
+  to {
+    opacity: 0;
+  }
+}
+.popup-ground {
+  animation: fadeIn 260ms ease-out backwards;
+}
+.popup-ground[data-leaving] {
+  animation: fadeOut 190ms ease-in forwards;
+}
+.popup-card {
+  animation: popupRise 460ms cubic-bezier(0.22, 1.2, 0.36, 1) backwards;
+}
+.popup-ground[data-leaving] .popup-card {
+  animation: popupSink 190ms ease-in forwards;
+}
+@media (max-width: 639px) {
+  .popup-card {
+    animation: sheetUp 380ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  }
+  .popup-ground[data-leaving] .popup-card {
+    animation: sheetDown 220ms ease-in forwards;
+  }
+}
+.popup-items > * {
+  animation: popupItemIn 420ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  animation-delay: calc(110ms + var(--nth, 0) * 55ms);
+}
+.popup-items > :nth-child(2) { --nth: 1; }
+.popup-items > :nth-child(3) { --nth: 2; }
+.popup-items > :nth-child(4) { --nth: 3; }
+.popup-items > :nth-child(5) { --nth: 4; }
+.popup-items > :nth-child(n + 6) { --nth: 5; }
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-glass,
+  .nav-slide {
+    transition: none;
+  }
+  .orb,
+  .orb-label {
+    transition-duration: 1ms;
+  }
+  .orb-label {
+    transform: none;
+  }
+  .popup-card,
+  .popup-items > * {
+    animation: none;
+  }
+}

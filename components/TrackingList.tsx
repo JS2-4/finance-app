@@ -107,7 +107,7 @@ function PackageCard({ pkg }: { pkg: Package }) {
   const ShopIcon = categoryIcons.shopping
   const edit = "text-[10px] tracking-widest text-black/40 underline-offset-4 hover:text-black hover:underline dark:text-white/40 dark:hover:text-white"
   return (
-    <li className="tile-spotlight flex flex-col gap-3 rounded-xl border border-black/10 p-4 dark:border-white/10">
+    <li className="animate-fade-in-up tile-spotlight flex flex-col gap-3 rounded-xl border border-black/10 p-4 dark:border-white/10">
       <div className="flex items-start gap-3">
         <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-black/10 bg-white dark:border-white/10 dark:bg-neutral-900">
           {pkg.photo ? (

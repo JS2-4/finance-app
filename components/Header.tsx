@@ -5,6 +5,7 @@ import { useEffect, useState } from "react"
 import { useDarkMode } from "@/lib/useDarkMode"
 import { MenuIcon, PlusIcon, TagIcon, TruckIcon, WalletIcon } from "./icons"
 import { Switch } from "./Switch"
+import { PhoneNav, type NavSpot } from "./PhoneNav"
 import { BackupControls } from "./BackupControls"
 
 // The app has two sections, switched from the ☰ menu; each has its own tabs.
@@ -40,13 +41,22 @@ type Props = {
   action?: { label: string; onClick?: () => void }
 }
 
+// Which place in the phone's bottom bar a tab lights up.
+const SPOT: Record<Tab, NavSpot> = {
+  OVERVIEW: "overview", SUBSCRIPTIONS: "overview", LOANS: "overview", ACCOUNTS: "overview",
+  TRANSACTIONS: "transactions",
+  LISTINGS: "seller", ANALYTICS: "seller",
+  INCOMING: "tracking", OUTGOING: "tracking",
+}
+
 const muted =
   "text-black/60 hover:text-black dark:text-white/60 dark:hover:text-white transition-colors duration-200"
 
 // Mirrors the wardrobe app header: 72px tall, ☰ on the left, text tabs
-// centred with a 1px underline that scales in, and a round + action on the
-// right that slides its label out on hover. ☰ opens a drawer from the left edge with both sections (FINANCES,
-// SELLER HUB) and their tabs, BACKUP export/import, and DARK MODE.
+// centred with a 1px underline that scales in, and the add action on the
+// right as a square that slides its name out on hover. ☰ opens a drawer from
+// the left edge with every section and its tabs, BACKUP and DARK MODE. On a
+// phone the add action moves into the glass bar along the bottom (PhoneNav).
 export function Header({ active, action }: Props) {
   const [menuOpen, setMenuOpen] = useState(false)
   const [dark, setDark] = useDarkMode()
@@ -103,25 +113,14 @@ export function Header({ active, action }: Props) {
       </nav>
 
       <div className="flex items-center justify-end gap-8">
-        {/* Black circle with a white +. On hover (or keyboard focus) the colours
-            invert and the label slides out to the left as one pill. */}
-        {action && <button
-          type="button"
-          onClick={action.onClick}
-          aria-label={action.label}
-          className="group flex h-10 items-center rounded-full border border-black bg-black pl-0 text-white transition-[background-color,color,padding] duration-300 ease-out hover:bg-white hover:pl-4 hover:text-black focus-visible:bg-white focus-visible:pl-4 focus-visible:text-black focus-visible:outline-none dark:border-white dark:bg-white dark:text-black dark:hover:bg-neutral-950 dark:hover:text-white dark:focus-visible:bg-neutral-950 dark:focus-visible:text-white"
-        >
-          <span
-            aria-hidden="true"
-            className="max-w-0 overflow-hidden whitespace-nowrap text-xs tracking-widest opacity-0 transition-[max-width,opacity] duration-300 ease-out group-hover:max-w-[220px] group-hover:opacity-100 group-focus-visible:max-w-[220px] group-focus-visible:opacity-100"
-          >
-            {action.label}
-          </span>
-          <span className="flex h-[38px] w-[38px] shrink-0 items-center justify-center">
-            <PlusIcon className="h-4 w-4" />
-          </span>
-        </button>}
+        {action && (
+          <div className="hidden sm:block">
+            <HeaderActionButton label={action.label} onClick={action.onClick} />
+          </div>
+        )}
       </div>
+
+      <PhoneNav current={SPOT[active]} add={action} />
 
       {/* Drawer that slides in from the left edge. Always mounted so the
           slide and the backdrop fade can animate both ways. */}
@@ -192,5 +191,33 @@ export function Header({ active, action }: Props) {
         </div>
       </aside>
     </header>
+  )
+}
+
+// The wardrobe app's header action: a black square with rounded corners and a
+// white +. Hovered or focused, the colours swap and the name slides out from
+// underneath it to the left, the two together one rounded rectangle. The name
+// is positioned absolutely, so opening it moves nothing else in the header.
+// Colours live in app/globals.css (.orb, .orb-label).
+function HeaderActionButton({ label, onClick }: { label: string; onClick?: () => void }) {
+  return (
+    <div className="orb-group group relative z-10 inline-flex items-center hover:z-20 focus-within:z-20">
+      <span
+        aria-hidden="true"
+        className="orb-label pointer-events-none absolute right-0 flex h-9 items-center rounded-[10px] pr-11 pl-4 text-[10px] tracking-widest whitespace-nowrap"
+      >
+        {label}
+      </span>
+      <button
+        type="button"
+        onClick={onClick}
+        aria-label={label}
+        className="orb relative z-10 flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] outline-none"
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" className="h-4 w-4 opacity-85" aria-hidden="true">
+          <path strokeLinecap="round" d="M12 5v14M5 12h14" />
+        </svg>
+      </button>
+    </div>
   )
 }

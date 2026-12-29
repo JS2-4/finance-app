@@ -70,7 +70,7 @@ export function RecurringCard({
       className={`animate-fade-in-up tile-spotlight relative rounded-xl border border-black/10 p-5 outline-none transition-[transform,opacity] duration-150 focus-visible:ring-2 focus-visible:ring-black/30 dark:border-white/10 ${
         // Opened: square off the bottom so the schedule panel continues the card.
         expanded ? "z-50 rounded-b-none bg-neutral-100 shadow-xl dark:bg-neutral-900" : "bg-black/[0.02] dark:bg-white/[0.02]"
-      } ${expandable && !expanded ? "cursor-pointer hover:scale-[1.01]" : ""} ${dimmed && !expanded ? "opacity-60" : ""}`}
+      } ${expandable && !expanded ? "cursor-pointer hover:scale-[1.02]" : ""} ${dimmed && !expanded ? "opacity-60" : ""}`}
       style={{ animationDelay: `${index * 40}ms` }}
     >
       {actions.length > 0 && (

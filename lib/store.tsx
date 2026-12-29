@@ -237,12 +237,12 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
     <FinanceContext.Provider value={store}>
       {children}
       {toast && !saveError && (
-        <div role="status" className="animate-fade-in-up fixed inset-x-4 bottom-4 z-[60] mx-auto w-fit rounded-full bg-black px-5 py-2.5 text-[10px] tracking-widest text-white shadow-lg dark:bg-neutral-200 dark:text-black">
+        <div role="status" className="above-phone-nav animate-fade-in-up fixed inset-x-4 bottom-4 z-[60] mx-auto w-fit rounded-full bg-black px-5 py-2.5 text-[10px] tracking-widest text-white shadow-lg dark:bg-neutral-200 dark:text-black">
           {toast}
         </div>
       )}
       {saveError && (
-        <div role="alert" className="animate-fade-in fixed inset-x-4 bottom-4 z-[60] mx-auto max-w-md rounded-lg bg-red-500 px-4 py-3 text-center text-[10px] tracking-widest text-white shadow-lg">
+        <div role="alert" className="above-phone-nav animate-fade-in fixed inset-x-4 bottom-4 z-[60] mx-auto max-w-md rounded-lg bg-red-500 px-4 py-3 text-center text-[10px] tracking-widest text-white shadow-lg">
           {saveError}
         </div>
       )}

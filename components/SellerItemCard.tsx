@@ -57,7 +57,7 @@ export function SellerItemCard({ item, index, menuOpen, onMenuToggle, onEdit, on
       className={`animate-fade-in-up tile-spotlight relative flex cursor-pointer flex-col rounded-xl border border-black/10 p-4 outline-none transition-transform duration-150 focus-visible:ring-2 focus-visible:ring-black/30 dark:border-white/10 ${
         expanded
           ? "z-50 rounded-b-none bg-neutral-100 shadow-xl dark:bg-neutral-900"
-          : "bg-black/[0.02] hover:scale-[1.01] dark:bg-white/[0.02]"
+          : "bg-black/[0.02] hover:scale-[1.02] dark:bg-white/[0.02]"
       }`}
       style={{ animationDelay: `${Math.min(index, 12) * 40}ms` }}
     >
